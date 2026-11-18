@@ -1,24 +1,14 @@
 import { useState, useEffect } from 'react'
-import{useAuth} from '../auth/AuthContext'
+import { useAuth } from './AuthContext'
 
 export default function UserAccount() {
-    const [user, setUser] = useState(null)
-    // const [reservations, setReservations] = useState([])
-    const {token, getAccount} = useAuth()
+  const [user, setUser] = useState(null)
+  const { token, getAccount } = useAuth()
 
-async function getUser(){
-    if(token){
-        const currentUser = await getAccount()
-        setUser(currentUser)
-        // console.log(user)
-    }
-    console.log(user)
-    return
-}
-    useEffect(()=>{
-        getUser()
-    },[])
-
+  useEffect(() => {
+    if (!token) return
+    getAccount().then(setUser).catch(console.error)
+  }, [token, getAccount])
 
 return (
     <div className="w-full max-w-4xl mx-auto flex flex-col gap-8 animate-fade-in py-6">

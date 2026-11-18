@@ -1,5 +1,4 @@
-import React from 'react'
-import{useEffect} from 'react'
+import { useEffect } from 'react'
 import { useGame } from '../GameContext/GameContext'
 
 export default function RemainingGuesses() {
@@ -7,7 +6,6 @@ export default function RemainingGuesses() {
 const {guesses, gameState,gameOver, setSummaryActive} = useGame()
 
 function handleClick() {
-  console.log("clicked give up")
   gameOver()
 }
 
@@ -30,7 +28,7 @@ useEffect(()=>{
         ?
         <button 
         onClick={()=>{setSummaryActive(true)}}
-        className="font-accent text-xs uppercase tracking-wider px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-white border border-border-glass transition-all duration-200 cursor-pointer shadow-md"
+        className=" w-full font-accent text-xs uppercase tracking-wider px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-white border border-border-glass transition-all duration-200 cursor-pointer shadow-md"
         >
           Score Summary
         </button>

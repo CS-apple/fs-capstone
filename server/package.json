@@ -9,15 +9,11 @@
   "scripts": {
     "dev": "node --watch --env-file=.env server.js",
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "db:grid-schema": "node --env-file=.env db/grid_schema.sql",
-    "db:user-schema": "node --env-file=.env db/user_schema.sql",
-    "db:RB-schema": "node --env-file=.env db/RB_schema.sql",
-    "db:RB-seed": "node --env-file=.env db/RB_seed.js",
-    "db:user-seed": "node --env-file=.env db/grid-users-seed",
-    "db:grid-seed": "node --env-file=.env db/grid-seed",
-    "db:grid-categories-seed": "node --env-file=.env db/grid-categories-seed",
-    "db:reset": "npm run db:schema && npm run db:seed"
+    "db:rb-schema": "psql \"$DATABASE_URL\" -f db/RB_schema.sql",
+    "db:grid-schema": "psql \"$DATABASE_URL\" -f db/grid-game.sql",
+    "db:user-schema": "psql \"$DATABASE_URL\" -f db/grid-users.sql",
+    "db:grid-categories-seed": "node --env-file=.env db/grid-categories-seed.js",
+    "db:user-seed": "node --env-file=.env db/grid-users-seed.js"
   },
   "keywords": [],
   "author": "",
@@ -30,8 +26,5 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.14"
   }
 }

@@ -1,16 +1,9 @@
-import React, { useEffect } from 'react'
 import { useGame } from '../GameContext/GameContext'
 
-
-
-
 export default function Score() {
+  const { score } = useGame()
 
-  const {calcScore, score}= useGame()
-  useEffect(()=>{
-    calcScore()
-  },[])
-return (
+  return (
     <div className="flex flex-col items-center justify-center gap-1 py-1">
       <span className="font-accent text-xs uppercase tracking-widest text-gray-400">
         Game Completed

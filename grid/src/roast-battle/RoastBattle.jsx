@@ -1,6 +1,4 @@
-import React from 'react'
-import {Link} from 'react-router'
-import Grid from '../grid/Grid'
+import {Link} from 'react-router-dom'
 
 export default function RoastBattle() {
   return (
