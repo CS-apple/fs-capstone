@@ -1,0 +1,188 @@
+# Project Context and Polish Log
+
+This document is the shared working record for polishing the Roast Battle League
+Grid project. Keep it current as the product direction, implementation, and
+validation status change.
+
+## Project at a glance
+
+**Roast Battle League Grid** is a web trivia game inspired by Immaculate Grid.
+For each cell, a player chooses a Roast Battle League battler who satisfies
+both its row and column category.
+
+This began as a bootcamp capstone project built by the author. The intended
+handoff is to Roast Battle League (RBL) for integration into
+[rblhq.com](https://rblhq.com/) as a daily trivia game that encourages users to
+return to the site.
+
+The repository currently has three main areas:
+
+- `grid/` — React 19 and Vite frontend, using React Router and Tailwind CSS.
+- `server/` — Node.js and Express API, with PostgreSQL queries and schema.
+- `supabase/` — SQL files related to Supabase and database setup.
+
+The root `package.json` includes the Supabase JavaScript client. The frontend
+and server have their own package manifests and scripts.
+
+## Current implementation snapshot
+
+The frontend has routes for the home page, grid, account, registration, and
+login. Its game context loads a grid and battler list, manages cell selections and guesses, and calculates a score. The search modal filters battlers by name.
+The API has endpoints for grids, battlers, and users; the user endpoints
+include registration, login, and a current-user route.
+
+The server generates category combinations and checks that the grid is
+solvable before returning it. **The current route code selects two row and two
+column categories (a 2x2 playable area)**, while the implementation roadmap
+describes a 3x3 daily puzzle. The intended product direction is now 3x3 daily;
+the implementation has not yet been updated to match.
+
+This is an initial code-reading snapshot, not a claim that every flow has been run or verified. Update it after implementation or testing changes.
+
+## Intended production handoff
+
+RBL will connect the game to its live database and handle authentication through
+its existing user-account platform. The project should integrate with those
+systems rather than create replacements for RBL's production database or
+authentication. The current authentication implementation is for local testing;
+RBL will own production API and authentication integration. This is an informal
+collaboration with RBL, and the project is also intended as a portfolio piece.
+Keep the integration boundary in mind while developing, without assuming
+production ownership or post-launch maintenance.
+
+Assume RBL's existing source database schema remains substantially like the
+local database used for development, while its data may be refreshed. New
+application-specific tables can be added for game features. The local
+PostgreSQL database is available for schema and data inspection; connection
+credentials should not be recorded in this document.
+
+## Product direction
+
+### Intended direction
+
+- Make the playable game a 3x3 grid with enough categories to support valid
+  grid generation.
+- Do not repeat a `category_type` across the six row and column headers.
+- Generate a daily puzzle so all users see the same board for that day.
+- Store each generated daily grid in a dedicated database table with a stable
+  unique ID, and have the game load the puzzle for the current UTC day.
+- Retain past daily grids; offering previous puzzles is a possible future
+  feature, not a launch requirement.
+- Save board state and guesses in local storage.
+- Score guesses by comparing correct answers against the distribution of
+  correct guesses. Incorrect guesses do not contribute to that distribution.
+- Finalize and lock scores when the next daily grid is generated. The exact
+  distribution curve and point formula are still to be specified.
+- Provide a rules modal that players can open at the beginning of the game.
+- At game completion, show a score summary modal with the user's guesses,
+  score, and potential solutions.
+- Offer users the option to log in through RBL's existing account system to
+  save grid results to their profile.
+- Offer social-media and email sharing options for scores.
+
+### Current implementation
+
+- The game is themed around Roast Battle League battlers.
+- A cell answer is checked against its row and column categories.
+- The frontend includes battler search, account-related pages, and a score
+  summary component.
+
+### Details to clarify in the forthcoming spec
+
+- The exact scoring curve/formula and guess limit/game-over behavior.
+- How daily generation at UTC midnight is scheduled, made idempotent, and
+  recovered if generation fails.
+- Whether the active category pool has enough distinct, viable types to support
+  six unique header types and solvable intersections.
+- The specific RBL API and production integration/deployment contracts.
+- Which results are stored locally versus saved to the user's RBL profile.
+- Exact rules, potential-solution presentation, and share formats/channels.
+- UI, accessibility, mobile, and performance requirements for release.
+- How category data refreshes are validated against the assumed source schema.
+
+## Decision log
+
+| Date | Decision | Status | Notes |
+| --- | --- | --- | --- |
+| 2026-11-17 | Use this file as the ongoing context, decisions, and progress record. | Adopted | Update it as work proceeds. |
+| 2026-11-17 | Target a shared daily 3x3 RBL trivia grid. | Intended direction | Supersedes the current 2x2 implementation; detailed behavior will be specified later. |
+| 2026-11-17 | Do not repeat a category_type across all six grid headers. | Intended direction | The generator must also preserve solvability and have enough distinct active types available. |
+| 2026-11-17 | Integrate with RBL's live database and existing user accounts for production. | Handoff direction | RBL owns those production integrations; do not assume this project replaces them. |
+| 2026-11-18 | Keep the source database schema stable; add separate application tables as needed. | Working assumption | Source data may be updated; verify the assumption against the local DB and RBL before launch. |
+| 2026-11-18 | Persist each daily grid with a stable ID and retain prior grids. | Intended direction | Load today's stored grid; replaying previous grids may be considered later. |
+| 2026-11-18 | Base rarity scoring on the distribution of correct guesses; exclude incorrect guesses. | Intended direction | Finalize and lock the score when the next daily grid is generated; formula remains open. |
+| 2026-11-18 | Treat local authentication as testing-only; RBL owns production API/auth integration. | Handoff direction | The collaboration is informal, and this is also a portfolio project. |
+
+Add decisions here when they are made. Record the reasoning and any
+consequences that affect implementation.
+
+## Progress log
+
+### 2026-11-17 — Initial project review
+
+- Reviewed the repository layout and representative frontend, API, and database
+  files.
+- Identified the discrepancy between the runtime 2x2 grid and the roadmap's
+  3x3 daily-grid design; the intended product direction is now 3x3 daily.
+- No implementation changes or automated validation were performed as part of
+  this initial review.
+
+### 2026-11-17 — Product and handoff direction
+
+- Recorded that this project began as a bootcamp capstone and is intended to be
+  handed off to RBL for launch on rblhq.com to encourage recurring visits.
+- Recorded RBL's responsibility for connecting the live database and existing
+  account/authentication platform.
+- Captured the intended daily 3x3 game, local game-state persistence, revised
+  scoring, rules and score-summary modals, profile saving, and score sharing.
+- Exact requirements and integration details are pending a forthcoming spec.
+
+### 2026-11-17 — Category diversity requirement
+
+- Recorded the intended rule that all six row and column headers in a 3x3 grid
+  have distinct `category_type` values.
+- The category pool must contain enough viable types, and generated grids must
+  still have valid answers at every intersection.
+
+### 2026-11-18 — Database, daily puzzle, scoring, and handoff assumptions
+
+- Recorded the assumption that the existing source schema remains similar to
+  the local database while its data can be refreshed; game-specific tables may
+  be added.
+- Recorded that daily grids are stored by UTC day with stable IDs and that
+  prior grids should be retained for possible future replay.
+- Recorded that rarity scores use correct-guess distributions, exclude
+  incorrect guesses, and are finalized/locked at the next grid generation.
+- Clarified that current auth is for testing and RBL owns production API/auth
+  integration; this is also an informal collaboration and portfolio project.
+
+Add dated entries for meaningful changes and checks. Note the files or
+components affected, what was verified, and any remaining caveats.
+
+## Working checklist
+
+- [ ] Define the 3x3 daily-puzzle generation and publishing behavior.
+- [ ] Inspect local source schema and category data; validate the schema
+  assumption with RBL before production.
+- [ ] Map the intended player flow from landing page through game completion.
+- [ ] Define the exact scoring curve, guess limits, and potential-solution
+  behavior.
+- [ ] Define local persistence and the RBL profile-save flow.
+- [ ] Confirm RBL production API, authentication, and deployment integration
+  requirements.
+- [ ] Polish responsive layout, visual consistency, and accessibility.
+- [ ] Define and implement score-sharing options.
+- [ ] Add or update focused tests for agreed behavior.
+- [ ] Run the relevant frontend and server checks and record their results.
+
+## Useful starting points
+
+- Frontend routes: [`grid/src/App.jsx`](grid/src/App.jsx)
+- Game state: [`grid/src/GameContext/GameContext.jsx`](grid/src/GameContext/GameContext.jsx)
+- Grid UI: [`grid/src/grid/Grid.jsx`](grid/src/grid/Grid.jsx) and
+  [`grid/src/grid/GridBoard.jsx`](grid/src/grid/GridBoard.jsx)
+- Frontend API calls: [`grid/src/api/grid_api.js`](grid/src/api/grid_api.js)
+- Express app: [`server/app.js`](server/app.js)
+- Grid generation and validation: [`server/api/grid.js`](server/api/grid.js)
+- Game database schema: [`server/db/grid-game.sql`](server/db/grid-game.sql)
+- Existing design roadmap: [`grid/guides/rbl_immaculate_grid_game_implementation_roadmap.md`](grid/guides/rbl_immaculate_grid_game_implementation_roadmap.md)
