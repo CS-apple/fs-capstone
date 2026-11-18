@@ -1,6 +1,5 @@
-import React from 'react'
 import { useState } from 'react'
-import {useNavigate, Link} from 'react-router'
+import {useNavigate, Link} from 'react-router-dom'
 
 import { useAuth } from './AuthContext'
 
@@ -11,14 +10,9 @@ const navigate = useNavigate();
 
 const {register} = useAuth()
 
-//function try register 
-//get form data from inputs 
-// async regster from context 
-//if success go to account
 async function tryRegister(formData){
   setError(null)
 
-  console.log(formData)
   const username = formData.get("username")
   const password = formData.get("password")
 
@@ -58,7 +52,7 @@ async function tryRegister(formData){
         <label className="font-accent text-xs uppercase tracking-wider text-gray-300 flex flex-col gap-1.5">
           Password
           <input 
-          type="text" 
+          type="password" 
           name='password' 
           required
           className="w-full bg-surface-card border border-border-glass focus:border-brand-red rounded-lg px-4 py-3 text-white placeholder-gray-500 font-sans text-sm outline-none transition-colors"
@@ -71,6 +65,7 @@ async function tryRegister(formData){
           Register Account
           </button>
       </form>
+      {error && <p className="text-xs text-red-400">{error}</p>}
 
       <Link 
       to="/login"

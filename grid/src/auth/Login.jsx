@@ -1,4 +1,4 @@
-import {useNavigate, Link} from 'react-router'
+import {useNavigate, Link} from 'react-router-dom'
 import {useState} from "react"
 import { useAuth } from './AuthContext'
 
@@ -24,7 +24,7 @@ export default function Login() {
 
   return (
     <div className="w-full flex flex-col items-center gap-6 animate-fade-in">
-      <h1 lassName="font-display text-3xl sm:text-4xl uppercase tracking-wide text-white text-center">
+      <h1 className="font-display text-3xl sm:text-4xl uppercase tracking-wide text-white text-center">
         Log in to your Account
       </h1>
       <form action={tryLogin} className="w-full flex flex-col gap-4">
@@ -55,6 +55,7 @@ export default function Login() {
       Login
       </button>
       </form>
+      {error && <p className="text-xs text-red-400">{error}</p>}
 
       <Link 
       to="/register"

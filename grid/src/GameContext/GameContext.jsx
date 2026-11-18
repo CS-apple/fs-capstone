@@ -1,131 +1,74 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { generateValidGrid, submitGuesss, getBattlers } from '../api/grid_api'
-import SearchModal from '../grid/SearchModal'
-import ScoreSummary from '../scoreSummary/ScoreSummary';
+import { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { generateValidGrid, submitGuess, getBattlers } from '../api/grid_api';
 
 const GameContext = createContext(null);
 
+const STARTING_GUESSES = 4;
+const POINTS_CORRECT = 25;
+const POINTS_WRONG = 10;
+
+// cellState is keyed by `${rowId},${colId}` -> { correct: boolean, battler }
 export function GameProvider({ children }) {
-const [grid, setGrid] = useState(null)
-const [battlerList, setBattlerList] = useState(null)
-const [gameState, setGameState] = useState(null)
-const [searchActive, setSearchActive]= useState(false)
-const [activeCell, setActiveCell] = useState()
-const [cellState,setCellState] = useState({})
-const [guesses, setGuesses] = useState(4)
-const [score, setScore] = useState(0)
-const [summaryActive, setSummaryActive] = useState(false)
-const [rulesActive, setRulesActive] = useState(false)
+  const [grid, setGrid] = useState(null);
+  const [battlerList, setBattlerList] = useState(null);
+  const [gameState, setGameState] = useState(null); // null (loading) | "PLAY" | "END"
+  const [searchActive, setSearchActive] = useState(false);
+  const [activeCell, setActiveCell] = useState(null);
+  const [cellState, setCellState] = useState({});
+  const [guesses, setGuesses] = useState(STARTING_GUESSES);
+  const [summaryActive, setSummaryActive] = useState(false);
 
-const plusScore = 25
-const minusScore = 10
-//initialize game board 
-useEffect(() => {
-  async function initialize() {
-    //GENERATE NEW GRID
-  const gridData = await generateValidGrid()
-   console.log(gridData);
-  setGrid(gridData)
-    //GET BATTLERS FOR SEARCH
-  const allBattlers= await getBattlers()
-  // console.log("all",allBattlers)
-  setBattlerList(allBattlers);
-  // console.log(battlerList)
+  useEffect(() => {
+    async function initialize() {
+      setGrid(await generateValidGrid());
+      setBattlerList(await getBattlers());
+      setGameState("PLAY");
+    }
+    initialize();
+  }, []);
 
-  setGameState("Pay")
-  
-}
-  initialize()
-}, []);
-
-const handleGuessSubmit = async (guess) => {
-    console.log("submit guess", guess)
-    const isCorrect = await submitGuesss(guess)
-    return isCorrect
-
-  }
+  const score = useMemo(() => {
+    let total = 0;
+    for (const cell of Object.values(cellState)) {
+      if (cell.correct) total += POINTS_CORRECT;
+      else if (cell.correct === false) total -= POINTS_WRONG;
+    }
+    return Math.max(total, 0);
+  }, [cellState]);
 
   const openSearchModal = (rowId, colId) => {
-    setActiveCell({rowId, colId})
-    setSearchActive(true)
-  }
+    setActiveCell({ rowId, colId });
+    setSearchActive(true);
+  };
 
-  const closeSearchModal = ()=>{
-    setActiveCell(null)
-    setSearchActive(false)
-  }
+  const closeSearchModal = () => {
+    setActiveCell(null);
+    setSearchActive(false);
+  };
 
-  const selectBattler = async (rowId, colId, battler)=>{
-    if(!activeCell)return
-    const isValid = handleGuess(battler)
-    if(!isValid){
-        alert("you've already used this battler")
-        return false
+  // A battler can't be reused once they've been placed correctly
+  const isBattlerUsed = (battler) =>
+    Object.values(cellState).some((cell) => cell.correct && cell.battler.id === battler.id);
+
+  const selectBattler = async (rowId, colId, battler) => {
+    if (!activeCell) return;
+    if (isBattlerUsed(battler)) {
+      alert("you've already used this battler");
+      return false;
     }
+    setGuesses((prev) => prev - 1);
 
-    const guess = { rowCategoryId: rowId, colCategoryId:colId, battlerId:battler.id}
+    const result = await submitGuess({ rowCategoryId: rowId, colCategoryId: colId, battlerId: battler.id });
+    setCellState((prev) => ({
+      ...prev,
+      [`${rowId},${colId}`]: { correct: result.correct, battler },
+    }));
+    closeSearchModal();
+    return result.correct;
+  };
 
-    const isCorrect = await handleGuessSubmit(guess)
-    console.log("isCorrect", isCorrect)
-    const cellKey= `${rowId},${colId}`
-    console.log("battler", battler)
+  const gameOver = () => setGameState("END");
 
-    setCellState((prev)=>({
-        ...prev,
-        [cellKey]:{correct:isCorrect.correct, battler:battler}
-    }))
-    closeSearchModal()
-    return isCorrect.correct
-}
-const handleGuess = (battler)=>
-{
-    const battlerId = battler.id
-    for(const key in cellState) {
-        const cell = cellState[key]
-        if(cell && cell.correct){
-            if(battlerId === cell.battler.id){
-                console.log(("this battler has been used"))
-                return false
-            }
-        }
-    }
-    console.log("valid guess")
-    setGuesses((prev)=> prev -1)
-    return  true
-}
-
-const gameOver=() => {
-    setGameState("END")
-}
-
-const calcScore = ()=>{
-    let score = 0;
-    for(const key in cellState) {
-        const cell = cellState[key]
-        if(cell && cell.correct){
-                console.log(("score correct "))
-                score += plusScore
-            } else if(cell && cell.correct === false) {
-                console.log("wrong answers")
-                score -= minusScore
-        }
-    }
-   if(score < 0){score = 0}
-    console.log("final score", score)
-    setScore(score)
-    return 
-}
-
-//on game end save rows and columns & history to db for username
-
-
-//game ends when guesses = 0 or when give up is pessed
-//on change to game state end, calculate score and show to player, 
-//should include a rules modal 
-
-//i think we should save board and score and show it in a play history of sorts 
-
-//then we need to style
   return (
     <GameContext.Provider
       value={{
@@ -133,17 +76,14 @@ const calcScore = ()=>{
         grid,
         battlerList,
         cellState,
-        handleGuessSubmit,
         openSearchModal,
         closeSearchModal,
         selectBattler,
         guesses,
         gameOver,
         gameState,
-        calcScore,
         score,
         searchActive,
-        rulesActive,
         summaryActive,
         setSummaryActive,
       }}
@@ -153,6 +93,7 @@ const calcScore = ()=>{
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useGame() {
   const context = useContext(GameContext);
   if (!context) {

@@ -1,115 +1,61 @@
-import {Router} from "express";
-import{getCategories, isGridSolvable, buildGuessQuery, checkGuess} from "#db/queries/grid-categories"
+import { Router } from "express";
+import { getCategories, isGridSolvable, checkGuess } from "#db/queries/grid-categories";
 import requireBody from "#middleware/requireBody";
-
 
 const router = Router();
 
-router.get("/", async(req,res,next)=>{
-    try{
-    console.log("fetching grid")
-    const grid = await validateGrid()
-    console.log(" got grid")
-    return res.status(200).json(grid)
-    }catch(err){
-        console.log("error /grid route", err);
-        next(err)
-    }
+const GRID_SIZE = 2; // 2x2 playable area; target is 3x3
+const MAX_ATTEMPTS = 50;
 
-})
+router.get("/", async (req, res, next) => {
+  try {
+    const grid = await generateSolvableGrid();
+    return res.status(200).json(grid);
+  } catch (err) {
+    next(err);
+  }
+});
 
-router.post("/", requireBody(["battlerId", "rowCategoryId", "colCategoryId"]), async(req, res)=>{
-    //build sql query with params
-    //run query, await response, 
-    //unpack rows
-    //if valid return true
-    // else return false 
-    try{
-    const {battlerId, rowCategoryId, colCategoryId} = req.body;
-    const isValid = await checkGuess(battlerId,rowCategoryId, colCategoryId)
-    console.log(isValid)
-    return res.status(200).json({correct:isValid})
-    }catch(err){
-       console.log(err)
-    }
-})
+router.post("/", requireBody(["battlerId", "rowCategoryId", "colCategoryId"]), async (req, res, next) => {
+  try {
+    const { battlerId, rowCategoryId, colCategoryId } = req.body;
+    const isValid = await checkGuess(battlerId, rowCategoryId, colCategoryId);
+    return res.status(200).json({ correct: isValid });
+  } catch (err) {
+    next(err);
+  }
+});
 
 export default router;
 
-
 function getRandomCategories(array, count) {
-    const shuffleArray = [...array].sort(()=>Math.random() - 0.5)
-    const selection = shuffleArray.slice(0, count)
-    return selection
+  const shuffled = [...array].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, count);
 }
 
-async function generateGrid(){
-    const gridSize = 2 // 2x2 matrix
-    //get all categories 
-    //randomize and select for rows 
-    // filter selected rows from categories
-    //select random rows from filtered array for col
-    //define grid object {row 1, row 2, ..., col1, col2, ...}
-    const allCategories = await getCategories();
-    const rowCategories = getRandomCategories(allCategories, gridSize);
-    const rowIds = rowCategories.map((row)=>row.id);
-    // console.log(rowCategories)
-    const filterRows = allCategories.filter((c)=>!rowIds.includes(c.id))
-    // console.log(filterRows)
-    const colCategories = getRandomCategories(filterRows, gridSize);
-    return {rowCategories, colCategories}
+// Picks random row categories, then random column categories from the rest
+async function generateGrid() {
+  const allCategories = await getCategories();
+  const rowCategories = getRandomCategories(allCategories, GRID_SIZE);
+  const rowIds = rowCategories.map((row) => row.id);
+  const remaining = allCategories.filter((c) => !rowIds.includes(c.id));
+  const colCategories = getRandomCategories(remaining, GRID_SIZE);
+  return { rowCategories, colCategories };
 }
 
-async function validateGrid(){
-    let isSolvable = false;
-    let potentialGrid;
-    let attempts = 0;
-    const maxAttempts = 50; 
-    while (!isSolvable && attempts < maxAttempts) {
-        attempts++;
-        try{
-        potentialGrid = await generateGrid();
-        // console.log(potentialGrid)
-
-        isSolvable = await isGridSolvable(potentialGrid.rowCategories, potentialGrid.colCategories);
-
-        if (!isSolvable) {
-            console.log(`Attempt ${attempts}: Grid had a dead-end cell. Rerolling...`);
-        }
-        } catch(err){
-            console.warn(`Attempt ${attempts} encountered an error during generation/validation:`, err.message)
-        }
+// Rerolls until every cell has at least one valid battler
+async function generateSolvableGrid() {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const grid = await generateGrid();
+      if (await isGridSolvable(grid.rowCategories, grid.colCategories)) {
+        return grid;
+      }
+    } catch (err) {
+      console.warn(`Grid attempt ${attempt} failed:`, err.message);
     }
-    if (!isSolvable) {
-        throw new Error("Could not find a solvable 3x3 grid after multiple attempts. Check your database category pool.");
-    }
-
-    console.log(`Success! Found a 100% solvable grid after ${attempts} attempts.`);
-    return potentialGrid
+  }
+  throw new Error(
+    `Could not find a solvable ${GRID_SIZE}x${GRID_SIZE} grid after ${MAX_ATTEMPTS} attempts. Check the category pool.`
+  );
 }
-
-//     // Step C: Save the validated grid to your database
-//     const query = `
-//       INSERT INTO daily_grids (game_date, row_category_ids, col_category_ids)
-//       VALUES ($1, $2, $3)
-//       ON CONFLICT (game_date) 
-//       DO UPDATE SET row_category_ids = $2, col_category_ids = $3
-//       RETURNING *;
-//     `;
-
-//     const rowIds = potentialGrid.rows.map(r => r.id);
-//     const colIds = potentialGrid.cols.map(c => c.id);
-
-//     const { rows } = await db.query(query, [targetDate, rowIds, colIds]);
-//     return rows[0];
-// }
-
-
-//function takes the category type
-// pulls the sql from the object
-//if the type has params, gets params, 
-// dynamicaaly build sql query 
-
-
-
-

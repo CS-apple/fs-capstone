@@ -22,93 +22,54 @@ export async function getCategoryById(id){
     return category;
 }
 
-function buildCellQuery(rowCat, colCat) {
-  const rowGen = generateSql[rowCat.category_type];
-  if(!rowGen){throw new Error(`missing sql generator:${rowCat.category_type}`)}
-  const colGen = generateSql[colCat.category_type];
-  if(!colGen){throw new Error(`missing sql generator:${colCat.category_type}`)}
+// Turns a category into a SQL condition on battler `b`. Adds its value to `params`
+// only if the generated SQL actually uses the placeholder (some categories take no value).
+function categoryCondition(category, params) {
+  const generator = generateSql[category.category_type];
+  if (!generator) throw new Error(`missing sql generator: ${category.category_type}`);
+  const placeholder = `$${params.length + 1}`;
+  const { sql, param } = generator(category.target_id || category.parameter, placeholder);
+  if (sql.includes(placeholder)) params.push(param);
+  return sql;
+}
 
-  const rowVal = rowCat.target_id || rowCat.parameter;
-  const colVal = colCat.target_id || colCat.parameter;
-
-
-  const { sql: rowSql, param: rowParam } = rowGen(rowVal, '$1');
-
-  const { sql: colSql, param: colParam } = colGen(colVal, '$2');
-
+// True if at least one battler satisfies both categories (restricted to `battlerId` if given)
+async function hasMatch(rowCat, colCat, battlerId = null) {
+  const params = battlerId === null ? [] : [battlerId];
+  const idFilter = battlerId === null ? "" : "b.id = $1 AND";
+  const rowSql = categoryCondition(rowCat, params);
+  const colSql = categoryCondition(colCat, params);
   const query = `
     SELECT EXISTS (
       SELECT 1 FROM battlers b
-      WHERE (${rowSql}) 
-        AND (${colSql})
+      WHERE ${idFilter} (${rowSql}) AND (${colSql})
     ) AS has_match;
   `;
-
-  return { query, params: [rowParam, colParam] };
+  const { rows: [result] } = await db.query(query, params);
+  return result?.has_match ?? false;
 }
 
-export async function isGridSolvable( rowCategories, colCategories ) {
-  // Check all 9 cells (3 rows x 3 columns)
-//   console.log(rowCategories)
-//   console.log(colCategories)
+// Every row/column cell must have at least one valid battler
+export async function isGridSolvable(rowCategories, colCategories) {
   for (const rowCat of rowCategories) {
     for (const colCat of colCategories) {
-      const { query, params } = buildCellQuery(rowCat, colCat);
-      
-      // Rename destructured result to 'queryResult' so we don't shadow our categories array!
-      const { rows: queryResult } = await db.query(query, params);
-      
-      // If even ONE cell has zero matching battlers, the grid fails validation!
-      if (!queryResult[0].has_match) {
-        return false; 
-      }
+      if (!(await hasMatch(rowCat, colCat))) return false;
     }
   }
-  return true; // All 9 cells have at least one valid answer
+  return true;
 }
 
-export async function saveGrid(rowCategories, colCategories){
-    const sql = `INSERT INTO grids (rows, cols) VALUES ($1, $2) RETURNING *`;
-    const{rows:[newGrid]}= await db.query(sql,[rowCategories,colCategories])
-    return newGrid
+export async function saveGrid(rowCategories, colCategories) {
+  const sql = `INSERT INTO grids (rows, cols) VALUES ($1, $2) RETURNING *`;
+  const { rows: [newGrid] } = await db.query(sql, [rowCategories, colCategories]);
+  return newGrid;
 }
 
-
-export function buildGuessQuery(battlerId, rowCat, colCat) {
-  const rowGen = generateSql[rowCat.category_type];
-  if(!rowGen){throw new Error(`missing sql generator:${rowCat.category_type}`)}
-  const colGen = generateSql[colCat.category_type];
-  if(!colGen){throw new Error(`missing sql generator:${colCat.category_type}`)}
-
-  const rowVal = rowCat.target_id || rowCat.parameter;
-  const colVal = colCat.target_id || colCat.parameter;
-
-  // Row uses $2
-  const { sql: rowSql, param: rowParam } = rowGen(rowVal, '$2');
-  // Column uses $3
-  const { sql: colSql, param: colParam } = colGen(colVal, '$3');
-
-  const query = `
-    SELECT EXISTS (
-      SELECT 1 FROM battlers b
-      WHERE b.id = $1
-      AND (${rowSql}) 
-        AND (${colSql})
-    ) AS has_match;
-  `;
-  return { query, params: [ battlerId, rowParam, colParam] };
-}
-
-export async function checkGuess(battlerId, rowCategoryId, colCategoryId){
-    //build guess query
-    //run guess query with supplied info, 
-    //return true if battler is in grid, else return false 
-    const rowCat = await getCategoryById(rowCategoryId)
-    const colCat = await getCategoryById(colCategoryId)
-    const {query, params} = buildGuessQuery(battlerId,rowCat,colCat)
-    const{rows:[match]} = await db.query(query, params)
-    console.log(match)
-    return match?.has_match ?? false;
+export async function checkGuess(battlerId, rowCategoryId, colCategoryId) {
+  const rowCat = await getCategoryById(rowCategoryId);
+  const colCat = await getCategoryById(colCategoryId);
+  if (!rowCat || !colCat) throw new Error("unknown category id");
+  return hasMatch(rowCat, colCat, battlerId);
 }
 
 
@@ -179,17 +140,3 @@ const generateSql = {
     })
 };
 
-    // season_top_8: (parameter)=>({
-    //     sql: `SELECT EXISTS (
-    //     WITH ranked_battlers AS (
-    //         SELECT battler_id,
-    //             ROW_NUMBER() OVER (ORDER BY season_points DESC) as rank
-    //         FROM vw_battler_stats_comprehensive
-    //     )
-    //     SELECT 1 
-    //     FROM ranked_battlers 
-    //     WHERE battler_id = 'S0evx18r6XmyhJfEgn3D' 
-    //         AND rank <= 8
-    //     ) AS is_in_top_8;`,
-    //     param:parameter}),        
-//}
