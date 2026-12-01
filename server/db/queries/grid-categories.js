@@ -120,8 +120,7 @@ const generateSql = {
         param: parameter
     }),
     current_top_8: (parameter, placeholder) => ({
-        // Assumes your season view has a rank column (e.g., v.rank or v.season_rank)
-        sql: `EXISTS (SELECT 1 FROM vw_battler_stats_comprehensive v WHERE v.battler_id = b.id AND v.rank <= ${placeholder})`,
+        sql: `EXISTS (SELECT 1 FROM vw_battler_stats_comprehensive v WHERE v.battler_id = b.id AND v.in_season_rank <= ${placeholder})`,
         param: parameter // Will pass 8
     }),
 

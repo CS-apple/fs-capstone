@@ -156,6 +156,21 @@ consequences that affect implementation.
 - Clarified that current auth is for testing and RBL owns production API/auth
   integration; this is also an informal collaboration and portfolio project.
 
+### 2026-11-30 — Rules modal spec
+
+- Added `specs/rules-modal.md` (frontend-only rules modal; first of a set of
+  small per-feature specs in `specs/`). No code changes yet.
+
+### 2026-11-30 — Category revamp specs and top-8 fix
+
+- Fixed `current_top_8` in `server/db/queries/grid-categories.js`: it filtered on
+  a nonexistent `v.rank` column (SQL error, category never usable); now uses
+  `v.in_season_rank`. Verified with psql (9 battlers match).
+- Added `specs/category-thresholds.md` (percentile-based thresholds; current
+  fixed thresholds sit above the 95th percentile) and
+  `specs/categories-expansion.md` (8 new types with measured coverage; judge,
+  badge and ranking tables are empty locally). No other code changes.
+
 Add dated entries for meaningful changes and checks. Note the files or
 components affected, what was verified, and any remaining caveats.
 
