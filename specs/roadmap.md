@@ -25,7 +25,7 @@
 | --- | --- | --- |
 | 0. Category pool audit | — | Skipped: ~51 active categories; `pickDistinctTypes()` already enforces six distinct types |
 | 1. 3x3 grid, 9 guesses | (this doc) | Done 2026-12-04; browser-verified (desktop, iPad mini, iPhone 17) |
-| 2. Daily puzzle | `specs/daily-grid.md` (to write) | Not started |
+| 2. Daily puzzle | [`specs/daily-grid.md`](daily-grid.md) | Spec approved 2026-12-05; ready to implement |
 | 3. Local storage + stats | `specs/local-game-state.md` (to write) | Not started |
 | 4. Score summary + share card | `specs/score-summary-share.md` (to write) | Not started |
 | 5. Rarity scoring | `specs/rarity-scoring.md` (to write) | Needs formula discussion |
@@ -50,7 +50,7 @@
 | Grid size | 3x3 | 3x3 (was 2x2) | Phase 1 ✅ |
 | Guesses | 9 | 9 (was 4) | Phase 1 ✅ |
 | Daily grid | Same board per day, deterministic from date | Random per request; `saveGrid` unused | Phase 2: stored per UTC day (PROJECT_CONTEXT direction) instead of seeded generation |
-| Practice boards | Random practice grids | Every grid is random today | Phase 2: decide whether to keep a practice route |
+| Practice boards | Random practice grids | Every grid is random today | Dropped (2026-12-05): replaying past daily grids later instead |
 | Persistence | `localStorage` key `rbl_immaculate_grid_v1` | None (refresh loses game) | Phase 3 |
 | Stats | Played, completed, streaks, correct cells | None | Phase 3 |
 | Game over | When guesses = 0 or all cells filled | Guesses = 0 or "Give up?" | Phase 3/4: add the all-cells-filled end |
@@ -72,7 +72,7 @@
   text, larger "Guesses remaining" counter.
 - Verified in browser at desktop, iPad mini (744px) and iPhone 17 (402px).
 
-## Phase 2: Daily puzzle (spec to write)
+## Phase 2: Daily puzzle (spec: `specs/daily-grid.md`)
 
 Requirements to cover:
 - `daily_grids` table: stable id, `grid_date` (UTC, unique), row and column
@@ -104,7 +104,7 @@ Requirements to cover:
 Requirements to cover:
 - End the game when all cells are filled, as well as at 0 guesses.
 - Fill "Your guesses" and "Solutions" (needs an API for valid answers per cell).
-- "Copy scorecard" emoji grid (🟩 correct, 🟥 wrong, ⬜ unused) with grid number,
+- "Copy scorecard" emoji grid (🟩 correct, 🟥 wrong, ⬜ unused) with an "RBL Grid mm/dd/yy" header,
   score and link; clipboard API with a fallback message.
 - Social/email share is a later item.
 

@@ -90,8 +90,10 @@ credentials should not be recorded in this document.
 ### Details to clarify in the forthcoming spec
 
 - The exact scoring curve/formula and guess limit/game-over behavior.
-- How daily generation at UTC midnight is scheduled, made idempotent, and
-  recovered if generation fails.
+- ~~How daily generation at UTC midnight is scheduled, made idempotent, and
+  recovered if generation fails.~~ Resolved 2026-12-05: generated on the first
+  request of each UTC day (no cron), protected by a unique date; a failed attempt
+  saves nothing and the next request retries. See `specs/daily-grid.md` §4.3.
 - Whether the active category pool has enough distinct, viable types to support
   six unique header types and solvable intersections.
 - The specific RBL API and production integration/deployment contracts.
@@ -112,6 +114,10 @@ credentials should not be recorded in this document.
 | 2026-11-18 | Persist each daily grid with a stable ID and retain prior grids. | Intended direction | Load today's stored grid; replaying previous grids may be considered later. |
 | 2026-11-18 | Base rarity scoring on the distribution of correct guesses; exclude incorrect guesses. | Intended direction | Finalize and lock the score when the next daily grid is generated; formula remains open. |
 | 2026-11-18 | Treat local authentication as testing-only; RBL owns production API/auth integration. | Handoff direction | The collaboration is informal, and this is also a portfolio project. |
+| 2026-12-05 | Store one grid per UTC day in `daily_grids`, generated on the first request, with category snapshots and resolved thresholds. | Adopted | Spec: `specs/daily-grid.md` §4.3. No midnight cron job: Render's free tier sleeps, and it's one less task for RBL; first visitor each day waits ~1s. |
+| 2026-12-05 | No random practice boards; extra play will come from replaying past daily grids. | Adopted | Replaces the design doc's practice-board line. |
+| 2026-12-05 | Share cards are labeled by date ("RBL Grid mm/dd/yy"), not by a grid number. | Adopted | `grid_date` is unique and in order; the serial `id` stays internal. |
+| 2026-12-05 | Curated holiday/theme boards are a possible extension. | Idea | Insert a hand-picked `daily_grids` row ahead of its date. |
 
 Add decisions here when they are made. Record the reasoning and any
 consequences that affect implementation.
@@ -182,6 +188,12 @@ consequences that affect implementation.
   of truncating, playable cells stay square, board widened; removed global
   `article` rules in `grid.css` that overrode Tailwind. Needs a browser check.
 - Added `specs/roadmap.md`: gap analysis and phased plan; one spec per phase.
+
+### 2026-12-05 — Daily grid spec (phase 2)
+
+- Added `specs/daily-grid.md` and reviewed it: lazy per-day generation, category
+  snapshots with saved thresholds, `gridId` on guesses, no practice mode, date-based
+  share header. No code changes yet.
 
 Add dated entries for meaningful changes and checks. Note the files or
 components affected, what was verified, and any remaining caveats.
