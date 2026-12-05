@@ -32,7 +32,7 @@ export default function GridCell({
            </div>)
            :
            (<div className="cell-incorrect w-full h-full rounded-lg flex flex-col items-center justify-center p-2 relative animate-fade-in bg-red-950/20">
-            <span className="text-[10px] sm:text-xs text-red-500 uppercase tracking-wide leading-tight text-center break-words min-w-0">{cellData.battler.name}</span>
+            <span className="text-[0.625rem] sm:text-xs text-red-500 uppercase tracking-wide leading-tight text-center break-words min-w-0">{cellData.battler.name}</span>
             </div>) 
         }</div>)
           :

@@ -6,7 +6,7 @@ import { useGame } from "../GameContext/GameContext";
 const headerClass =
   "bg-surface-card rounded-md p-1 sm:p-2 flex items-center justify-center text-center border border-border-glass";
 const headerTextClass =
-  "font-display text-[10px] sm:text-sm md:text-base uppercase tracking-wide leading-tight text-white break-words hyphens-auto min-w-0";
+  "font-display text-[0.625rem] sm:text-sm md:text-base uppercase tracking-wide leading-tight text-white break-words hyphens-auto min-w-0";
 
 export default function GridBoard(){
   const { grid } = useGame();
