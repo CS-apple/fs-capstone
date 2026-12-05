@@ -19,7 +19,7 @@ export default function GridBoard(){
   return(
     <article
       style={{ gridTemplateColumns: columns }}
-      className="grid gap-1.5 sm:gap-3 w-full max-w-3xl mx-auto p-1.5 sm:p-5 glass-card animate-fade-in"
+      className="grid gap-1.5 sm:gap-3 w-full animate-fade-in"
     >
       <div className="bg-surface-card rounded-md flex items-center justify-center p-2 border border-border-glass">
         <img src={logo} alt="" className="w-full max-h-16 sm:max-h-24 object-contain opacity-80" />

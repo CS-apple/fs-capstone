@@ -15,7 +15,7 @@ export default function Grid() {
       <h2 className="font-display text-3xl sm:text-5xl uppercase tracking-wider text-center text-white mb-6 animate-fade-in">
         Play immaculate grid
       </h2>
-      <section className="glass-card w-full min-w-0 max-w-4xl mx-auto p-2 sm:p-8 flex flex-col items-center gap-6 shadow-2xl">
+      <section className="w-full min-w-0 max-w-3xl mx-auto flex flex-col items-center gap-6">
           <button type="button" ref={rulesBtnRef} onClick={() => setRulesOpen(true)} className="cursor-pointer font-accent text-xs uppercase tracking-wider text-gray-400 hover:text-white transition-colors border border-border-glass hover:border-white/30 px-3 py-1.5 rounded-md self-start">
           Rules
           </button>
