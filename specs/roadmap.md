@@ -26,7 +26,7 @@
 | 0. Category pool audit | — | Skipped: ~51 active categories; `pickDistinctTypes()` already enforces six distinct types |
 | 1. 3x3 grid, 9 guesses | (this doc) | Done 2026-12-04; browser-verified (desktop, iPad mini, iPhone 17) |
 | 2. Daily puzzle | [`specs/daily-grid.md`](daily-grid.md) | Done 2026-12-05; API- and browser-verified |
-| 3. Local storage + stats | `specs/local-game-state.md` (to write) | Not started |
+| 3. Local storage + stats | [`specs/local-game-state.md`](local-game-state.md) | Spec written 2026-12-05 |
 | 4. Score summary + share card | `specs/score-summary-share.md` (to write) | Not started |
 | 5. Rarity scoring | `specs/rarity-scoring.md` (to write) | Needs formula discussion |
 
@@ -53,7 +53,7 @@
 | Practice boards | Random practice grids | Every grid is random today | Dropped (2026-12-05): replaying past daily grids later instead |
 | Persistence | `localStorage` key `rbl_immaculate_grid_v1` | None (refresh loses game) | Phase 3 |
 | Stats | Played, completed, streaks, correct cells | None | Phase 3 |
-| Game over | When guesses = 0 or all cells filled | Guesses = 0 or "Give up?" | Phase 3/4: add the all-cells-filled end |
+| Game over | When guesses = 0 or all cells filled | Guesses = 0 or "Give up?" | Phase 3: wrong cells become retryable; game also ends when all 9 are correct (`local-game-state.md` §4.3) |
 | Score summary | Score + share | Score only; "Your guesses"/"Solutions" empty | Phase 4 |
 | Share | Emoji scorecard to clipboard | None | Phase 4; social/email deferred |
 | Scoring | Correct count (`8/9`), rarity optional | +25 / −10 points | Phase 5 (rarity); share card shows correct count until then |
@@ -86,7 +86,7 @@ Requirements to cover:
   recovery if generation fails; whether a practice (random) mode stays.
 - Retain past grids (replay is a possible future feature).
 
-## Phase 3: Local storage and stats (spec to write)
+## Phase 3: Local storage and stats (spec: `specs/local-game-state.md`)
 
 Requirements to cover:
 - One `localStorage` key, `rbl_immaculate_grid_v1`, holding the active grid id,
@@ -102,7 +102,8 @@ Requirements to cover:
 ## Phase 4: Score summary and share (spec to write)
 
 Requirements to cover:
-- End the game when all cells are filled, as well as at 0 guesses.
+- ~~End the game when all cells are correct~~: moved to Phase 3 (`local-game-state.md` §4.3).
+- Show the stats recorded in Phase 3 (streak shows 0 after missed days).
 - Fill "Your guesses" and "Solutions" (needs an API for valid answers per cell).
 - "Copy scorecard" emoji grid (🟩 correct, 🟥 wrong, ⬜ unused) with an "RBL Grid mm/dd/yy" header,
   score and link; clipboard API with a fallback message.

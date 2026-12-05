@@ -116,6 +116,9 @@ credentials should not be recorded in this document.
 | 2026-12-05 | No random practice boards; extra play will come from replaying past daily grids. | Adopted | Replaces the design doc's practice-board line. |
 | 2026-12-05 | Share cards are labeled by date ("RBL Grid mm/dd/yy"), not by a grid number. | Adopted | `grid_date` is unique and in order; the serial `id` stays internal. |
 | 2026-12-05 | Curated holiday/theme boards are a possible extension. | Idea | Insert a hand-picked `daily_grids` row ahead of its date. |
+| 2026-12-05 | A streak day is a finished grid (out of guesses or Give up), counted on the server's grid date. | Adopted | Spec: `specs/local-game-state.md` §5. |
+| 2026-12-05 | Wrong cells can be guessed again (each retry spends a guess); correct cells lock. Game ends at 0 guesses, all cells correct, or Give up. | Adopted | Score: −10 per wrong guess, from the guess list. A battler already tried wrong in a cell can't be guessed there again (no guess spent). Spec: `specs/local-game-state.md` §4.3, §4.5. |
+| 2026-12-05 | Phase 3 records stats only; Phase 4's score summary shows them. Rules modal auto-opens on first visit only. | Adopted | Keeps Phase 3 to persistence. |
 
 Add decisions here when they are made. Record the reasoning and any
 consequences that affect implementation.
@@ -210,6 +213,13 @@ consequences that affect implementation.
   percentile change; 404/400 error cases; date shift creates a new grid and keeps the
   old one; 503 when the table is unreachable; threshold report; `grid` lint + build.
   Browser-tested: full game plays.
+
+### 2026-12-05 — Local game state spec (phase 3)
+
+- Added `specs/local-game-state.md`: one `rbl_immaculate_grid_v1` key, restore by
+  grid id, stats (finished-grid streaks), first-visit rules modal. Wrong cells become
+  retryable (each retry spends a guess); the game also ends when all 9 cells are
+  correct. Saved data keeps a full guess list. No code changes.
 
 Add dated entries for meaningful changes and checks. Note the files or
 components affected, what was verified, and any remaining caveats.
