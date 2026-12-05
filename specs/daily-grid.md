@@ -197,7 +197,7 @@ and the next request regenerates it. Document this in the server README section 
 - [x] Changing the stored date by hand (e.g. `UPDATE daily_grids SET grid_date = grid_date - 1`) makes the next `GET /grid` generate a new grid for today; the old row stays.
 - [x] `GET /grid` returns 503 (plain text) if generation fails, and the frontend shows the "not available" message.
 - [x] `thresholdCache`, `saveGrid` and the `grids` table are gone; `npm run db:threshold-report` still works.
-- [ ] The full game still plays in the browser: headers show, guesses are checked, score updates.
+- [x] The full game still plays in the browser: headers show, guesses are checked, score updates.
 - [x] `npm run lint` and `npm run build` pass in `grid/`.
 
 ## 8. Files touched

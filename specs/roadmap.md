@@ -25,7 +25,7 @@
 | --- | --- | --- |
 | 0. Category pool audit | — | Skipped: ~51 active categories; `pickDistinctTypes()` already enforces six distinct types |
 | 1. 3x3 grid, 9 guesses | (this doc) | Done 2026-12-04; browser-verified (desktop, iPad mini, iPhone 17) |
-| 2. Daily puzzle | [`specs/daily-grid.md`](daily-grid.md) | Done 2026-12-05; API-verified, browser check pending |
+| 2. Daily puzzle | [`specs/daily-grid.md`](daily-grid.md) | Done 2026-12-05; API- and browser-verified |
 | 3. Local storage + stats | `specs/local-game-state.md` (to write) | Not started |
 | 4. Score summary + share card | `specs/score-summary-share.md` (to write) | Not started |
 | 5. Rarity scoring | `specs/rarity-scoring.md` (to write) | Needs formula discussion |

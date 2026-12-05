@@ -209,7 +209,7 @@ consequences that affect implementation.
   generation, same id; same grid after restart; stored threshold survives a
   percentile change; 404/400 error cases; date shift creates a new grid and keeps the
   old one; 503 when the table is unreachable; threshold report; `grid` lint + build.
-  Not yet browser-tested.
+  Browser-tested: full game plays.
 
 Add dated entries for meaningful changes and checks. Note the files or
 components affected, what was verified, and any remaining caveats.
