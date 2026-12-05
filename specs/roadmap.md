@@ -24,7 +24,7 @@
 | Phase | Spec | Status |
 | --- | --- | --- |
 | 0. Category pool audit | — | Skipped: ~51 active categories; `pickDistinctTypes()` already enforces six distinct types |
-| 1. 3x3 grid, 9 guesses | (this doc) | Done 2026-12-04; layout fix pending browser check |
+| 1. 3x3 grid, 9 guesses | (this doc) | Done 2026-12-04; browser-verified (desktop, iPad mini, iPhone 17) |
 | 2. Daily puzzle | `specs/daily-grid.md` (to write) | Not started |
 | 3. Local storage + stats | `specs/local-game-state.md` (to write) | Not started |
 | 4. Score summary + share card | `specs/score-summary-share.md` (to write) | Not started |
@@ -67,7 +67,10 @@
   their text, playable cells stay square, board widened to `max-w-3xl`. Removed the
   global `article` grid rules in `grid.css` that overrode Tailwind's gap.
 - Verified: lint, build, 10× `GET /grid` all 3x3 with six types (~3 rerolls each).
-- **Open:** browser check at desktop and ~360px phone width.
+- Follow-up polish: removed nested background cards (flat layout), removed the
+  60% body width and global button rule, mobile padding reduced, rem-based small
+  text, larger "Guesses remaining" counter.
+- Verified in browser at desktop, iPad mini (744px) and iPhone 17 (402px).
 
 ## Phase 2: Daily puzzle (spec to write)
 
