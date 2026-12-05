@@ -4,7 +4,7 @@ import requireBody from "#middleware/requireBody";
 
 const router = Router();
 
-const GRID_SIZE = 2; // 2x2 playable area; target is 3x3
+const GRID_SIZE = 3;
 const MAX_ATTEMPTS = 50;
 
 router.get("/", async (req, res, next) => {

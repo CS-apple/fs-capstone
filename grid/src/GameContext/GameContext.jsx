@@ -3,7 +3,7 @@ import { generateValidGrid, submitGuess, getBattlers } from '../api/grid_api';
 
 const GameContext = createContext(null);
 
-export const STARTING_GUESSES = 4;
+export const STARTING_GUESSES = 9;
 export const POINTS_CORRECT = 25;
 export const POINTS_WRONG = 10;
 

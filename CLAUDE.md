@@ -30,7 +30,7 @@ live in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md); design docs in `grid/guides/` 
 - `GET /grid` picks random row/col categories and rerolls until every cell has a valid battler (`isGridSolvable`). `POST /grid` checks one guess (`checkGuess`).
 
 ## Current state / known gaps
-- Grid is **2x2** (`GRID_SIZE` in `server/api/grid.js`); target is a 3x3 daily grid shared by all players.
+- Grid is 3x3 with 9 guesses (`GRID_SIZE` in `server/api/grid.js`, `STARTING_GUESSES` in `GameContext.jsx`); target is a daily grid shared by all players.
 - Grids are generated per request, not saved per day (`saveGrid` exists but is unused).
 - `users.username` has no UNIQUE constraint.
 - A guess is consumed even if the request to `POST /grid` fails.

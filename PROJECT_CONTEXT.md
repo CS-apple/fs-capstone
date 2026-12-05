@@ -171,6 +171,18 @@ consequences that affect implementation.
   `specs/categories-expansion.md` (8 new types with measured coverage; judge,
   badge and ranking tables are empty locally). No other code changes.
 
+### 2026-12-04 — 3x3 grid (phase 1)
+
+- `GRID_SIZE` 2→3 in `server/api/grid.js`; `STARTING_GUESSES` 4→9 in
+  `GameContext.jsx`; `GridBoard.jsx` column count now follows the grid instead of
+  a hardcoded `grid-cols-4`. Rules modal text follows automatically.
+- Verified: lint and build pass; 10 `GET /grid` calls all returned 3x3 with six
+  distinct category types, ~3 rerolls on average.
+- Board layout fix: row headers get their own column, header text wraps instead
+  of truncating, playable cells stay square, board widened; removed global
+  `article` rules in `grid.css` that overrode Tailwind. Needs a browser check.
+- Added `specs/roadmap.md`: gap analysis and phased plan; one spec per phase.
+
 Add dated entries for meaningful changes and checks. Note the files or
 components affected, what was verified, and any remaining caveats.
 

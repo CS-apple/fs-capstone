@@ -17,7 +17,7 @@ useEffect(()=>{
 },[guesses, gameState, gameOver])
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-4 w-full">
        <h3 className="font-accent text-sm text-gray-300 flex items-center gap-2">
         Guesses remaining: 
           <span className="slanted-red px-2.5 py-0.5 text-xs font-display tracking-wider text-white">
@@ -33,7 +33,7 @@ useEffect(()=>{
           Score Summary
         </button>
         :
-      <button className="give-up font-accent text-xs uppercase tracking-wider px-3 py-1.5 rounded-md text-red-400 hover:text-white hover:bg-red-950/40 border border-red-500/30 transition-all duration-200 cursor-pointer" 
+      <button className="flex-1 sm:flex-none sm:w-72 font-accent text-xs uppercase tracking-wider px-3 py-1.5 rounded-md text-red-400 hover:text-white hover:bg-red-950/40 border border-red-500/30 transition-all duration-200 cursor-pointer" 
       onClick={handleClick}
       >
         Give up?
