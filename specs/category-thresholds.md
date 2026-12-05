@@ -90,7 +90,8 @@ The existing `generateSql` entries for these types should read the column from
 Add `resolveThreshold(category)`, which returns a whole number:
 
 1. If `threshold_mode = 'fixed'`, return `parameter` unchanged. Types that don't
-   take a number (`number_one_clip_podcast`) are not affected.
+   take a number (`number_one_clip_podcast`, `number_one_clip_podcast_season`) are
+   not affected.
 2. If `threshold_mode = 'percentile'`, run:
    ```sql
    SELECT percentile_disc($1) WITHIN GROUP (ORDER BY <column>) AS value
@@ -159,8 +160,11 @@ type with **two percentile tiers** per type:
 Rows that stay `fixed`: `season_draws` (1), `current_top_8` (8),
 `number_one_clip_podcast`, and `number_one_clip_podcast_season`.
 
-`number_one_clip_podcast_season` currently hard-codes season `4` in the seed.
-Leave it fixed in this spec and list it under open questions.
+`number_one_clip_podcast_season` takes no parameter. Its SQL compares
+`rbl_points.season` to `(SELECT MAX(season) FROM rbl_points)`, so the current
+season is the latest one in the data and no longer needs a seed change. Its seed
+row has no `parameter`. Any existing row that still stores `parameter = 4` is
+ignored by the SQL.
 
 `addCategory` must accept the new columns. Change its argument to an object so
 the positional array doesn't keep growing.
@@ -207,10 +211,8 @@ cutoff.
 
 ## 10. Open questions
 1. Should tiers be weighted, e.g. "elite" chosen less often?
-2. `number_one_clip_podcast_season` hard-codes season 4. Should it use the
-   current season from the view's logic?
-3. During the first weeks after March 1, season stats are thin. Is
+2. During the first weeks after March 1, season stats are thin. Is
    `min_value` + throw + skip enough, or should season categories be turned off
    until N battlers are active?
-4. Should we round to friendlier numbers (e.g. points to the nearest 5)? This
+3. Should we round to friendlier numbers (e.g. points to the nearest 5)? This
    spec keeps whatever value the data gives.

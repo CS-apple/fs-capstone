@@ -1,11 +1,11 @@
-import { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { generateValidGrid, submitGuess, getBattlers } from '../api/grid_api';
 
 const GameContext = createContext(null);
 
-const STARTING_GUESSES = 4;
-const POINTS_CORRECT = 25;
-const POINTS_WRONG = 10;
+export const STARTING_GUESSES = 4;
+export const POINTS_CORRECT = 25;
+export const POINTS_WRONG = 10;
 
 // cellState is keyed by `${rowId},${colId}` -> { correct: boolean, battler }
 export function GameProvider({ children }) {
@@ -17,6 +17,7 @@ export function GameProvider({ children }) {
   const [cellState, setCellState] = useState({});
   const [guesses, setGuesses] = useState(STARTING_GUESSES);
   const [summaryActive, setSummaryActive] = useState(false);
+  const submittingRef = useRef(false); // blocks a second guess while one is in flight
 
   useEffect(() => {
     async function initialize() {
@@ -50,21 +51,32 @@ export function GameProvider({ children }) {
   const isBattlerUsed = (battler) =>
     Object.values(cellState).some((cell) => cell.correct && cell.battler.id === battler.id);
 
+  // Returns true if the guess was recorded, false otherwise. A guess is only spent
+  // once the server has answered, so a failed request leaves the player's guesses alone.
   const selectBattler = async (rowId, colId, battler) => {
-    if (!activeCell) return;
+    if (!activeCell || submittingRef.current) return false;
     if (isBattlerUsed(battler)) {
       alert("you've already used this battler");
       return false;
     }
-    setGuesses((prev) => prev - 1);
 
-    const result = await submitGuess({ rowCategoryId: rowId, colCategoryId: colId, battlerId: battler.id });
-    setCellState((prev) => ({
-      ...prev,
-      [`${rowId},${colId}`]: { correct: result.correct, battler },
-    }));
-    closeSearchModal();
-    return result.correct;
+    submittingRef.current = true;
+    try {
+      const result = await submitGuess({ rowCategoryId: rowId, colCategoryId: colId, battlerId: battler.id });
+      if (result.error) {
+        alert("Couldn't submit your guess. Check your connection and try again.");
+        return false;
+      }
+      setGuesses((prev) => prev - 1);
+      setCellState((prev) => ({
+        ...prev,
+        [`${rowId},${colId}`]: { correct: result.correct, battler },
+      }));
+      closeSearchModal();
+      return true;
+    } finally {
+      submittingRef.current = false;
+    }
   };
 
   const gameOver = () => setGameState("END");

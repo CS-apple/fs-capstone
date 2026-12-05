@@ -137,3 +137,9 @@ solvability check rejects impossible pairs. Trivial ones are allowed for now
    opponents?
 4. Should city rows be capped so a big city doesn't show up too often? Today
    each city counts as one row, so all cities are equally likely to be picked.
+   
+   **Decision (2026-12-02):** Keep the current row-first picking for now. We
+   considered picking the type first, then a row within it, with per-type weights.
+   It would give every type an equal share and make cities much rarer, which
+   changes variety and reroll rates. We chose not to change it yet. Revisit if
+   `home_city` dominates grids in practice or when the 3x3 change lands.

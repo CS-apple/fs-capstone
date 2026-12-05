@@ -11,9 +11,11 @@
     "start": "node server.js",
     "db:rb-schema": "psql \"$DATABASE_URL\" -f db/RB_schema.sql",
     "db:grid-schema": "psql \"$DATABASE_URL\" -f db/grid-game.sql",
+    "db:category-thresholds-migration": "psql \"$DATABASE_URL\" -f db/category-thresholds-migration.sql",
     "db:user-schema": "psql \"$DATABASE_URL\" -f db/grid-users.sql",
     "db:grid-categories-seed": "node --env-file=.env db/grid-categories-seed.js",
-    "db:user-seed": "node --env-file=.env db/grid-users-seed.js"
+    "db:user-seed": "node --env-file=.env db/grid-users-seed.js",
+    "db:threshold-report": "node --env-file=.env db/threshold-report.js"
   },
   "keywords": [],
   "author": "",

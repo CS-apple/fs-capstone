@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getCategories, isGridSolvable, checkGuess } from "#db/queries/grid-categories";
+import { getCategories, isGridSolvable, checkGuess, describeCategory } from "#db/queries/grid-categories";
 import requireBody from "#middleware/requireBody";
 
 const router = Router();
@@ -28,20 +28,43 @@ router.post("/", requireBody(["battlerId", "rowCategoryId", "colCategoryId"]), a
 
 export default router;
 
-function getRandomCategories(array, count) {
-  const shuffled = [...array].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, count);
+function shuffle(array) {
+  const copy = [...array];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }
 
-// Picks random row categories, then random column categories from the rest
+// Picks `count` random categories whose category_type isn't in `usedTypes`, one per type.
+// Adds the picked types to `usedTypes`.
+function pickDistinctTypes(categories, count, usedTypes) {
+  const picked = [];
+  for (const category of shuffle(categories)) {
+    if (picked.length === count) break;
+    if (usedTypes.has(category.category_type)) continue;
+    usedTypes.add(category.category_type);
+    picked.push(category);
+  }
+  if (picked.length < count) {
+    throw new Error(`not enough distinct category types for a ${GRID_SIZE}x${GRID_SIZE} grid`);
+  }
+  return picked;
+}
+
+// Picks random row categories, then column categories, never repeating a category_type
 async function generateGrid() {
   const allCategories = await getCategories();
-  const rowCategories = getRandomCategories(allCategories, GRID_SIZE);
-  const rowIds = rowCategories.map((row) => row.id);
-  const remaining = allCategories.filter((c) => !rowIds.includes(c.id));
-  const colCategories = getRandomCategories(remaining, GRID_SIZE);
+  const usedTypes = new Set();
+  const rowCategories = pickDistinctTypes(allCategories, GRID_SIZE, usedTypes);
+  const colCategories = pickDistinctTypes(allCategories, GRID_SIZE, usedTypes);
   return { rowCategories, colCategories };
 }
+
+// Running stats so we can compare how many rerolls each category pool needs
+let gridsGenerated = 0;
+let totalAttempts = 0;
 
 // Rerolls until every cell has at least one valid battler
 async function generateSolvableGrid() {
@@ -49,7 +72,15 @@ async function generateSolvableGrid() {
     try {
       const grid = await generateGrid();
       if (await isGridSolvable(grid.rowCategories, grid.colCategories)) {
-        return grid;
+        gridsGenerated++;
+        totalAttempts += attempt;
+        console.log(
+          `Grid generated in ${attempt} attempt(s); average ${(totalAttempts / gridsGenerated).toFixed(2)} over ${gridsGenerated} grid(s)`
+        );
+        return {
+          rowCategories: await Promise.all(grid.rowCategories.map(describeCategory)),
+          colCategories: await Promise.all(grid.colCategories.map(describeCategory)),
+        };
       }
     } catch (err) {
       console.warn(`Grid attempt ${attempt} failed:`, err.message);

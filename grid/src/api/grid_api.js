@@ -36,7 +36,8 @@ export async function generateValidGrid() {
   }
 }
 
-// Returns { correct: boolean }, or {} if the request failed
+// Returns { correct: boolean } on success, or { error: string } if the request failed.
+// Server errors are plain text, so check response.ok before parsing JSON.
 export async function submitGuess({ battlerId, rowCategoryId, colCategoryId }) {
   try {
     const response = await fetch(`${API}/grid`, {
@@ -44,9 +45,15 @@ export async function submitGuess({ battlerId, rowCategoryId, colCategoryId }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ battlerId, rowCategoryId, colCategoryId }),
     });
-    return await response.json();
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Server returned status ${response.status}: ${text}`);
+    }
+    const data = await response.json();
+    if (typeof data.correct !== "boolean") throw new Error("Unexpected response from server");
+    return { correct: data.correct };
   } catch (err) {
     console.error(err);
-    return {};
+    return { error: err.message };
   }
 }

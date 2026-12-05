@@ -78,15 +78,27 @@ update the text to match.
 - A full focus trap is optional for this version.
 
 ## 7. Acceptance criteria
-- [ ] Clicking "Rules" opens the modal, and the URL does not change.
-- [ ] The Close button, a backdrop click and `Escape` each close the modal.
-- [ ] A click inside the panel does not close it.
-- [ ] Opening and closing the modal does not change guesses, score, cells or game state.
-- [ ] Guess and point values come from the constants, not hard-coded numbers.
+- [x] Clicking "Rules" opens the modal, and the URL does not change.
+- [x] The Close button, a backdrop click and `Escape` each close the modal.
+- [x] A click inside the panel does not close it.
+- [x] Opening and closing the modal does not change guesses, score, cells or game state.
+- [x] Guess and point values come from the constants, not hard-coded numbers.
 - [ ] The dialog has the right ARIA attributes, and focus moves to the modal on
-      open and back to the Rules button on close.
+      open and back to the Rules button on close. *Partial: ARIA and open/close
+      focus work, but Tab can move focus out of the open dialog (see section 10).*
 - [ ] It is readable on a phone-width screen (about 360px) with no horizontal scroll.
-- [ ] `npm run lint` and `npm run build` pass in `grid/`.
+      *Fails: at 402px the panel and the page behind it are clipped on the right
+      (see section 10).*
+- [x] `npm run lint` and `npm run build` pass in `grid/`.
+
+## 10. QA findings (open)
+- **Horizontal scroll:** the page behind the modal is also wider than the
+  viewport, so the modal may not be the cause. Find the element with the largest
+  right edge in devtools (compare `document.documentElement.scrollWidth` with
+  `window.innerWidth`) and fix it.
+- **Focus trap:** Tab leaves the open dialog. The trap is optional under section
+  6, but `aria-modal="true"` expects focus to stay inside, so add one if we want
+  keyboard users covered.
 
 ## 8. Files touched
 - **New:** `grid/src/grid/RulesModal.jsx`

@@ -17,7 +17,7 @@ export default function GridBoard(){
         <img 
         src={logo}
         alt=""
-        className="w-12 h-12 object-contain opacity-80" />
+        className="w-full h-full object-contain opacity-80" />
         
       </div>{/*placeholder for 1x1*/}
     
@@ -25,7 +25,7 @@ export default function GridBoard(){
         return (
         <div key={colTitle.id} className="aspect-square bg-surface-card rounded-md p-2 flex items-center justify-center text-center border border-border-glass">
           <p className="font-display text-sm sm:text-base uppercase tracking-wider text-white line-clamp-3">
-            {colTitle.name}
+            {colTitle.displayName ?? colTitle.name}
           </p>
         </div>);
       })}
@@ -36,7 +36,7 @@ export default function GridBoard(){
         className="aspect-square bg-surface-card rounded-md p-2 flex items-center justify-center text-center border border-border-glass">
           <p
           className="font-display text-sm sm:text-base uppercase tracking-wider text-white line-clamp-3">
-          {row.name}
+          {row.displayName ?? row.name}
           </p>
         </div>
             {grid.colCategories.map((col)=>{

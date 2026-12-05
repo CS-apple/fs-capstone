@@ -37,7 +37,7 @@ export default function SearchModal() {
     closeSearchModal()
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
     const targetBattler = selectedBattler || battlerList.find(b => b.name.toLowerCase() === query.trim().toLowerCase())
@@ -46,8 +46,9 @@ export default function SearchModal() {
       return
     }
 
-    selectBattler(activeCell.rowId, activeCell.colId, targetBattler)
-    handleClose()
+    // selectBattler closes the modal when the guess is recorded; on failure it stays open to retry
+    const recorded = await selectBattler(activeCell.rowId, activeCell.colId, targetBattler)
+    if (recorded) reset()
   }
 
   if (!searchActive) return null

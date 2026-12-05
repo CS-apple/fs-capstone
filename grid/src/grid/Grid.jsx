@@ -1,12 +1,15 @@
-import { Link } from 'react-router-dom'
+import { useRef, useState } from 'react'
 import GridBoard from './GridBoard'
 import RemainingGuesses from './RemainingGuesses'
 import './grid.css'
 import SearchModal from './SearchModal'
 import ScoreSummary from '../scoreSummary/ScoreSummary'
+import RulesModal from './RulesModal'
 
 
 export default function Grid() {
+  const [rulesOpen, setRulesOpen] = useState(false)
+  const rulesBtnRef = useRef(null)
 
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col items-center gap-6 py-4 animate-fade-in">
@@ -14,13 +17,14 @@ export default function Grid() {
         Play immaculate grid
       </h2>
       <section className="glass-card max-w-4xl mx-auto p-4 sm:p-8 flex flex-col items-center gap-6 shadow-2xl">
-          <Link className="font-accent text-xs uppercase tracking-wider text-gray-400 hover:text-white transition-colors border border-border-glass hover:border-white/30 px-3 py-1.5 rounded-md self-start">
+          <button type="button" ref={rulesBtnRef} onClick={() => setRulesOpen(true)} className="cursor-pointer font-accent text-xs uppercase tracking-wider text-gray-400 hover:text-white transition-colors border border-border-glass hover:border-white/30 px-3 py-1.5 rounded-md self-start">
           Rules
-          </Link>
+          </button>
             <RemainingGuesses />
             <GridBoard />
             <SearchModal />
             <ScoreSummary />
+            <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} returnFocusRef={rulesBtnRef} />
       </section>
     </div>
   )

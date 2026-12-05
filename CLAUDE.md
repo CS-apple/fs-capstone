@@ -34,5 +34,5 @@ live in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md); design docs in `grid/guides/` 
 - Grids are generated per request, not saved per day (`saveGrid` exists but is unused).
 - `users.username` has no UNIQUE constraint.
 - A guess is consumed even if the request to `POST /grid` fails.
-- "Rules" link in `Grid.jsx` has no target; score summary's "Your guesses"/"Solutions" sections are empty.
-- Planned: rules modal, play history per user, persisting finished games.
+- Score summary's "Your guesses"/"Solutions" sections are empty.
+- Planned: play history per user, persisting finished games.
