@@ -32,10 +32,8 @@ The API has endpoints for grids, battlers, and users; the user endpoints
 include registration, login, and a current-user route.
 
 The server generates category combinations and checks that the grid is
-solvable before returning it. **The current route code selects two row and two
-column categories (a 2x2 playable area)**, while the implementation roadmap
-describes a 3x3 daily puzzle. The intended product direction is now 3x3 daily;
-the implementation has not yet been updated to match.
+solvable, then stores it as the shared 3x3 grid for the UTC day (`daily_grids`);
+every request that day gets the stored grid.
 
 This is an initial code-reading snapshot, not a claim that every flow has been run or verified. Update it after implementation or testing changes.
 
@@ -195,12 +193,30 @@ consequences that affect implementation.
   snapshots with saved thresholds, `gridId` on guesses, no practice mode, date-based
   share header. No code changes yet.
 
+### 2026-12-05 — Daily grid implemented (phase 2)
+
+- New `daily_grids` table (`server/db/daily-grids-migration.sql`,
+  `npm run db:daily-grids-migration`) replaces the unused `grids` table; queries in
+  `server/db/queries/daily-grids.js`.
+- `GET /grid` returns today's stored grid, generating it on the first request of
+  the UTC day (one in-flight generation per process plus `ON CONFLICT`); 503 if it
+  can't. `POST /grid` takes `gridId` and checks against the stored category snapshots.
+- Removed `thresholdCache` and `saveGrid`; thresholds are memoized only within one
+  generation run. `threshold-report.js` uses `snapshotCategory`.
+- Frontend: `getTodaysGrid`, `gridId` sent with guesses, "Today's grid isn't
+  available" message when loading fails.
+- Verified on the local DB: migration; 10 concurrent first requests → one row, one
+  generation, same id; same grid after restart; stored threshold survives a
+  percentile change; 404/400 error cases; date shift creates a new grid and keeps the
+  old one; 503 when the table is unreachable; threshold report; `grid` lint + build.
+  Not yet browser-tested.
+
 Add dated entries for meaningful changes and checks. Note the files or
 components affected, what was verified, and any remaining caveats.
 
 ## Working checklist
 
-- [ ] Define the 3x3 daily-puzzle generation and publishing behavior.
+- [x] Define the 3x3 daily-puzzle generation and publishing behavior.
 - [ ] Inspect local source schema and category data; validate the schema
   assumption with RBL before production.
 - [ ] Map the intended player flow from landing page through game completion.

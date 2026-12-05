@@ -18,7 +18,8 @@ export async function getBattlerById(id) {
   }
 }
 
-export async function generateValidGrid() {
+// Today's grid, shared by every player. Returns null if it couldn't be loaded.
+export async function getTodaysGrid() {
   try {
     const response = await fetch(`${API}/grid`, {
       headers: {
@@ -38,12 +39,12 @@ export async function generateValidGrid() {
 
 // Returns { correct: boolean } on success, or { error: string } if the request failed.
 // Server errors are plain text, so check response.ok before parsing JSON.
-export async function submitGuess({ battlerId, rowCategoryId, colCategoryId }) {
+export async function submitGuess({ gridId, battlerId, rowCategoryId, colCategoryId }) {
   try {
     const response = await fetch(`${API}/grid`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ battlerId, rowCategoryId, colCategoryId }),
+      body: JSON.stringify({ gridId, battlerId, rowCategoryId, colCategoryId }),
     });
     if (!response.ok) {
       const text = await response.text();

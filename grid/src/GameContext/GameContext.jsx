@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
-import { generateValidGrid, submitGuess, getBattlers } from '../api/grid_api';
+import { getTodaysGrid, submitGuess, getBattlers } from '../api/grid_api';
 
 const GameContext = createContext(null);
 
@@ -21,7 +21,7 @@ export function GameProvider({ children }) {
 
   useEffect(() => {
     async function initialize() {
-      setGrid(await generateValidGrid());
+      setGrid(await getTodaysGrid());
       setBattlerList(await getBattlers());
       setGameState("PLAY");
     }
@@ -62,7 +62,7 @@ export function GameProvider({ children }) {
 
     submittingRef.current = true;
     try {
-      const result = await submitGuess({ rowCategoryId: rowId, colCategoryId: colId, battlerId: battler.id });
+      const result = await submitGuess({ gridId: grid.id, rowCategoryId: rowId, colCategoryId: colId, battlerId: battler.id });
       if (result.error) {
         alert("Couldn't submit your guess. Check your connection and try again.");
         return false;

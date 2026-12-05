@@ -25,7 +25,7 @@
 | --- | --- | --- |
 | 0. Category pool audit | — | Skipped: ~51 active categories; `pickDistinctTypes()` already enforces six distinct types |
 | 1. 3x3 grid, 9 guesses | (this doc) | Done 2026-12-04; browser-verified (desktop, iPad mini, iPhone 17) |
-| 2. Daily puzzle | [`specs/daily-grid.md`](daily-grid.md) | Spec approved 2026-12-05; ready to implement |
+| 2. Daily puzzle | [`specs/daily-grid.md`](daily-grid.md) | Done 2026-12-05; API-verified, browser check pending |
 | 3. Local storage + stats | `specs/local-game-state.md` (to write) | Not started |
 | 4. Score summary + share card | `specs/score-summary-share.md` (to write) | Not started |
 | 5. Rarity scoring | `specs/rarity-scoring.md` (to write) | Needs formula discussion |
@@ -49,7 +49,7 @@
 | --- | --- | --- | --- |
 | Grid size | 3x3 | 3x3 (was 2x2) | Phase 1 ✅ |
 | Guesses | 9 | 9 (was 4) | Phase 1 ✅ |
-| Daily grid | Same board per day, deterministic from date | Random per request; `saveGrid` unused | Phase 2: stored per UTC day (PROJECT_CONTEXT direction) instead of seeded generation |
+| Daily grid | Same board per day, deterministic from date | Stored per UTC day in `daily_grids` | Phase 2 ✅ |
 | Practice boards | Random practice grids | Every grid is random today | Dropped (2026-12-05): replaying past daily grids later instead |
 | Persistence | `localStorage` key `rbl_immaculate_grid_v1` | None (refresh loses game) | Phase 3 |
 | Stats | Played, completed, streaks, correct cells | None | Phase 3 |

@@ -53,15 +53,6 @@ const statSources = {
   season_podcast_appearances:   { column: "in_season_appearances", participants: "in_season_appearances > 0" },
 };
 
-function utcDate() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-// category.id -> { date, promise }. A cutoff is reused for the whole UTC day so the
-// grid built by GET /grid is checked by POST /grid with the same number.
-// Cleared on restart; the daily-grid spec will store cutoffs in the grids row instead.
-const thresholdCache = new Map();
-
 async function calculatePercentile(category) {
   const source = statSources[category.category_type];
   if (!source) throw new Error(`category type ${category.category_type} does not support percentiles`);
@@ -77,52 +68,51 @@ async function calculatePercentile(category) {
   return Math.max(Math.floor(Number(result.value)), category.min_value ?? 1);
 }
 
-// The whole-number cutoff a category uses today. Fixed rows return `parameter` as-is
-// (null for types that take no number).
-export async function resolveThreshold(category) {
+// The whole-number cutoff a category uses right now. Fixed rows return `parameter`
+// as-is (null for types that take no number). Percentile rows are recalculated on
+// every call; pass a `memo` Map to reuse results within one grid generation.
+export async function resolveThreshold(category, memo = null) {
   if (category.threshold_mode !== "percentile") return category.parameter;
-
-  const today = utcDate();
-  const cached = thresholdCache.get(category.id);
-  if (cached?.date === today) return cached.promise;
-
-  const promise = calculatePercentile(category);
-  thresholdCache.set(category.id, { date: today, promise });
-  // Don't cache failures, so a category with no participants is retried later.
-  promise.catch(() => {
-    if (thresholdCache.get(category.id)?.promise === promise) thresholdCache.delete(category.id);
-  });
-  return promise;
+  if (!memo) return calculatePercentile(category);
+  if (!memo.has(category.id)) memo.set(category.id, calculatePercentile(category));
+  return memo.get(category.id);
 }
 
-// Adds `threshold` and `displayName` for the GET /grid response.
-export async function describeCategory(category) {
-  const threshold = await resolveThreshold(category);
+// Freezes a category into what a grid needs to show and check it (specs/daily-grid.md §3.1).
+// Stored in daily_grids, so later edits to the category don't change existing grids.
+export async function snapshotCategory(category, memo = null) {
+  const threshold = (await resolveThreshold(category, memo)) ?? null;
   const displayName =
     category.name_template && threshold !== null
       ? category.name_template.replaceAll("{n}", threshold)
       : category.name;
-  return { ...category, threshold, displayName };
+  return {
+    id: category.id,
+    category_type: category.category_type,
+    target_id: category.target_id,
+    threshold,
+    displayName,
+  };
 }
 
-// Turns a category into a SQL condition on battler `b`. Adds its value to `params`
-// only if the generated SQL actually uses the placeholder (some categories take no value).
-async function categoryCondition(category, params) {
-  const generator = generateSql[category.category_type];
-  if (!generator) throw new Error(`missing sql generator: ${category.category_type}`);
-  const value = category.target_id ?? (await resolveThreshold(category));
+// Turns a category snapshot into a SQL condition on battler `b`. Adds its value to
+// `params` only if the generated SQL actually uses the placeholder (some categories take no value).
+function categoryCondition(snapshot, params) {
+  const generator = generateSql[snapshot.category_type];
+  if (!generator) throw new Error(`missing sql generator: ${snapshot.category_type}`);
+  const value = snapshot.target_id ?? snapshot.threshold;
   const placeholder = `$${params.length + 1}`;
   const { sql, param } = generator(value, placeholder);
   if (sql.includes(placeholder)) params.push(param);
   return sql;
 }
 
-// True if at least one battler satisfies both categories (restricted to `battlerId` if given)
+// True if at least one battler satisfies both snapshots (restricted to `battlerId` if given)
 async function hasMatch(rowCat, colCat, battlerId = null) {
   const params = battlerId === null ? [] : [battlerId];
   const idFilter = battlerId === null ? "" : "b.id = $1 AND";
-  const rowSql = await categoryCondition(rowCat, params);
-  const colSql = await categoryCondition(colCat, params);
+  const rowSql = categoryCondition(rowCat, params);
+  const colSql = categoryCondition(colCat, params);
   const query = `
     SELECT EXISTS (
       SELECT 1 FROM battlers b
@@ -133,10 +123,10 @@ async function hasMatch(rowCat, colCat, battlerId = null) {
   return result?.has_match ?? false;
 }
 
-// How many battlers satisfy a single category (used by the threshold report)
-export async function countMatches(category) {
+// How many battlers satisfy a single category snapshot (used by the threshold report)
+export async function countMatches(snapshot) {
   const params = [];
-  const condition = await categoryCondition(category, params);
+  const condition = categoryCondition(snapshot, params);
   const { rows: [result] } = await db.query(
     `SELECT COUNT(*)::int AS count FROM battlers b WHERE ${condition}`,
     params
@@ -154,16 +144,8 @@ export async function isGridSolvable(rowCategories, colCategories) {
   return true;
 }
 
-export async function saveGrid(rowCategories, colCategories) {
-  const sql = `INSERT INTO grids (rows, cols) VALUES ($1, $2) RETURNING *`;
-  const { rows: [newGrid] } = await db.query(sql, [rowCategories, colCategories]);
-  return newGrid;
-}
-
-export async function checkGuess(battlerId, rowCategoryId, colCategoryId) {
-  const rowCat = await getCategoryById(rowCategoryId);
-  const colCat = await getCategoryById(colCategoryId);
-  if (!rowCat || !colCat) throw new Error("unknown category id");
+// Checks one guess against two category snapshots from a stored grid
+export async function checkGuess(battlerId, rowCat, colCat) {
   return hasMatch(rowCat, colCat, battlerId);
 }
 

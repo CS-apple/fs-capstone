@@ -1,6 +1,6 @@
 # Spec: Daily Grid (Phase 2)
 
-**Status:** Approved · **Date:** 2026-12-04 (reviewed 2026-12-05) · **Area:** server (`server/`), small frontend change (`grid/`)
+**Status:** Implemented 2026-12-05 · **Date:** 2026-12-04 (reviewed 2026-12-05) · **Area:** server (`server/`), small frontend change (`grid/`)
 
 ## 1. Summary
 Right now `GET /grid` builds a new random grid on every request, so two players
@@ -186,19 +186,19 @@ and the next request regenerates it. Document this in the server README section 
   (stored snapshots) share one code path. Remove `saveGrid`.
 
 ## 7. Acceptance criteria
-- [ ] `npm run db:daily-grids-migration` creates `daily_grids` and drops `grids` on the existing local DB.
-- [ ] Two `GET /grid` calls on the same day return the same `id`, `date` and categories; the second makes no new row (`SELECT count(*) FROM daily_grids`).
-- [ ] 10 concurrent first requests (`DELETE` today's row, then fire them in parallel with curl) all return the same `id`, and exactly one row exists for today.
-- [ ] Stored snapshots contain resolved `threshold` values for percentile categories, and `displayName` matches the threshold.
-- [ ] After a server restart, `GET /grid` returns the same grid and `POST /grid` gives the same answer for the same guess.
-- [ ] Changing a category's `percentile` (or its underlying stats) does not change the result of `POST /grid` for an existing grid.
-- [ ] `POST /grid` with an unknown `gridId` → 404; with a category id not in that grid → 400; a missing field → 400 (existing `requireBody`).
-- [ ] A known-correct and a known-wrong guess return `correct: true` / `false`.
-- [ ] Changing the stored date by hand (e.g. `UPDATE daily_grids SET grid_date = grid_date - 1`) makes the next `GET /grid` generate a new grid for today; the old row stays.
-- [ ] `GET /grid` returns 503 (plain text) if generation fails, and the frontend shows the "not available" message.
-- [ ] `thresholdCache`, `saveGrid` and the `grids` table are gone; `npm run db:threshold-report` still works.
+- [x] `npm run db:daily-grids-migration` creates `daily_grids` and drops `grids` on the existing local DB.
+- [x] Two `GET /grid` calls on the same day return the same `id`, `date` and categories; the second makes no new row (`SELECT count(*) FROM daily_grids`).
+- [x] 10 concurrent first requests (`DELETE` today's row, then fire them in parallel with curl) all return the same `id`, and exactly one row exists for today.
+- [x] Stored snapshots contain resolved `threshold` values for percentile categories, and `displayName` matches the threshold.
+- [x] After a server restart, `GET /grid` returns the same grid and `POST /grid` gives the same answer for the same guess.
+- [x] Changing a category's `percentile` (or its underlying stats) does not change the result of `POST /grid` for an existing grid.
+- [x] `POST /grid` with an unknown `gridId` → 404; with a category id not in that grid → 400; a missing field → 400 (existing `requireBody`).
+- [x] A known-correct and a known-wrong guess return `correct: true` / `false`.
+- [x] Changing the stored date by hand (e.g. `UPDATE daily_grids SET grid_date = grid_date - 1`) makes the next `GET /grid` generate a new grid for today; the old row stays.
+- [x] `GET /grid` returns 503 (plain text) if generation fails, and the frontend shows the "not available" message.
+- [x] `thresholdCache`, `saveGrid` and the `grids` table are gone; `npm run db:threshold-report` still works.
 - [ ] The full game still plays in the browser: headers show, guesses are checked, score updates.
-- [ ] `npm run lint` and `npm run build` pass in `grid/`.
+- [x] `npm run lint` and `npm run build` pass in `grid/`.
 
 ## 8. Files touched
 - **New:** `server/db/daily-grids-migration.sql`, `server/db/queries/daily-grids.js`

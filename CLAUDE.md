@@ -16,7 +16,7 @@ live in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md); design docs in `grid/guides/` 
 ## Running
 - Frontend: `cd grid && npm run dev` (needs `VITE_API` in `grid/.env`, e.g. `http://localhost:3000`). Also `npm run lint`, `npm run build`.
 - Server: `cd server && npm run dev` (needs `DATABASE_URL`, `JWT_SECRET` in `server/.env`). On Render, env comes from `/etc/secrets/.env`.
-- DB scripts: `npm run db:grid-schema | db:user-schema | db:rb-schema` (psql) and `db:grid-categories-seed | db:user-seed`.
+- DB scripts: `npm run db:grid-schema | db:user-schema | db:rb-schema | db:daily-grids-migration` (psql) and `db:grid-categories-seed | db:user-seed`.
 - No test suite yet. Verify with lint + build, and curl the API (`GET /grid`, `GET /battlers`, `POST /grid`).
 
 ## Server conventions
@@ -27,12 +27,13 @@ live in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md); design docs in `grid/guides/` 
 ## How categories work
 - `categories` table rows have `category_type` + `target_id`/`parameter`.
 - `generateSql` in `server/db/queries/grid-categories.js` maps each `category_type` to a SQL condition on battler `b`. **To add a category type, add an entry there** and seed rows via `db/grid-categories-seed.js`.
-- `GET /grid` picks random row/col categories and rerolls until every cell has a valid battler (`isGridSolvable`). `POST /grid` checks one guess (`checkGuess`).
+- `GET /grid` returns today's grid (UTC day) from `daily_grids`. On the first request of the day it picks random row/col categories, rerolls until every cell has a valid battler (`isGridSolvable`), and saves the result (`ON CONFLICT (grid_date)`, so every caller gets the same row).
+- Grids store category **snapshots** (`id, category_type, target_id, threshold, displayName`) with percentile thresholds already resolved. `POST /grid` (`gridId, rowCategoryId, colCategoryId, battlerId`) checks the guess against those snapshots (`checkGuess`), so later category edits don't change existing grids.
+- Fix a bad grid (dev/admin, only before anyone has played it): `DELETE FROM daily_grids WHERE grid_date = 'YYYY-MM-DD';` and the next `GET /grid` regenerates it. Existing DBs get the table via `npm run db:daily-grids-migration`.
 
 ## Current state / known gaps
-- Grid is 3x3 with 9 guesses (`GRID_SIZE` in `server/api/grid.js`, `STARTING_GUESSES` in `GameContext.jsx`); target is a daily grid shared by all players.
-- Grids are generated per request, not saved per day (`saveGrid` exists but is unused).
+- Grid is 3x3 with 9 guesses (`GRID_SIZE` in `server/api/grid.js`, `STARTING_GUESSES` in `GameContext.jsx`), one daily grid shared by all players.
+- Game progress isn't persisted on the client yet (Phase 3): a refresh restarts today's grid.
 - `users.username` has no UNIQUE constraint.
-- A guess is consumed even if the request to `POST /grid` fails.
 - Score summary's "Your guesses"/"Solutions" sections are empty.
 - Planned: play history per user, persisting finished games.

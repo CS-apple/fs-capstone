@@ -1,7 +1,7 @@
 // Prints each active category's display name, today's cutoff, and how many battlers meet it.
 // Every row should match at least ~20 battlers (specs/category-thresholds.md §8).
 import db from "#db/client";
-import { getCategories, describeCategory, countMatches } from "#db/queries/grid-categories";
+import { getCategories, snapshotCategory, countMatches } from "#db/queries/grid-categories";
 
 const MIN_MATCHES = 20;
 
@@ -10,8 +10,9 @@ try {
   const rows = [];
   for (const category of await getCategories()) {
     try {
-      const { displayName, threshold } = await describeCategory(category);
-      const matches = await countMatches(category);
+      const snapshot = await snapshotCategory(category);
+      const { displayName, threshold } = snapshot;
+      const matches = await countMatches(snapshot);
       rows.push({
         id: category.id,
         displayName,

@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { getCategories, isGridSolvable, checkGuess, describeCategory } from "#db/queries/grid-categories";
+import { getCategories, isGridSolvable, checkGuess, snapshotCategory } from "#db/queries/grid-categories";
+import { getGridByDate, getGridById, insertGrid } from "#db/queries/daily-grids";
 import requireBody from "#middleware/requireBody";
 
 const router = Router();
@@ -7,23 +8,31 @@ const router = Router();
 const GRID_SIZE = 3;
 const MAX_ATTEMPTS = 50;
 
-router.get("/", async (req, res, next) => {
+// Today's grid, shared by every player. Generated and saved on the first request of
+// the UTC day (specs/daily-grid.md §4.1).
+router.get("/", async (req, res) => {
   try {
-    const grid = await generateSolvableGrid();
+    const grid = await getOrCreateTodaysGrid();
     return res.status(200).json(grid);
   } catch (err) {
-    next(err);
+    console.error("Couldn't load today's grid:", err);
+    return res.status(503).send("today's grid isn't available yet");
   }
 });
 
-router.post("/", requireBody(["battlerId", "rowCategoryId", "colCategoryId"]), async (req, res, next) => {
-  try {
-    const { battlerId, rowCategoryId, colCategoryId } = req.body;
-    const isValid = await checkGuess(battlerId, rowCategoryId, colCategoryId);
-    return res.status(200).json({ correct: isValid });
-  } catch (err) {
-    next(err);
-  }
+router.post("/", requireBody(["gridId", "battlerId", "rowCategoryId", "colCategoryId"]), async (req, res) => {
+  const { gridId, battlerId, rowCategoryId, colCategoryId } = req.body;
+  if (!Number.isInteger(Number(gridId))) return res.status(404).send("grid not found");
+
+  const grid = await getGridById(Number(gridId));
+  if (!grid) return res.status(404).send("grid not found");
+
+  const rowCat = grid.rowCategories.find((c) => String(c.id) === String(rowCategoryId));
+  const colCat = grid.colCategories.find((c) => String(c.id) === String(colCategoryId));
+  if (!rowCat || !colCat) return res.status(400).send("category is not part of this grid");
+
+  const isValid = await checkGuess(battlerId, rowCat, colCat);
+  return res.status(200).json({ correct: isValid });
 });
 
 export default router;
@@ -53,13 +62,48 @@ function pickDistinctTypes(categories, count, usedTypes) {
   return picked;
 }
 
-// Picks random row categories, then column categories, never repeating a category_type
-async function generateGrid() {
-  const allCategories = await getCategories();
+function utcToday() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// One in-flight generation per date, so a burst of first requests in this process
+// runs the generator once. ON CONFLICT in insertGrid covers other processes.
+let pending = null; // { date, promise }
+
+async function getOrCreateTodaysGrid() {
+  const today = utcToday();
+  const existing = await getGridByDate(today);
+  if (existing) return existing;
+
+  if (pending?.date !== today) {
+    const promise = createGrid(today).finally(() => {
+      if (pending?.promise === promise) pending = null;
+    });
+    pending = { date: today, promise };
+  }
+  return pending.promise;
+}
+
+async function createGrid(date) {
+  const { rowCategories, colCategories } = await generateSolvableGrid();
+  const saved = await insertGrid(date, rowCategories, colCategories);
+  if (saved) return saved;
+  // Another process saved first; its grid is the answer.
+  const existing = await getGridByDate(date);
+  if (!existing) throw new Error(`grid for ${date} vanished after insert conflict`);
+  return existing;
+}
+
+// Picks random row categories, then column categories, never repeating a category_type,
+// and snapshots them with their resolved thresholds.
+async function generateGrid(allCategories, memo) {
   const usedTypes = new Set();
-  const rowCategories = pickDistinctTypes(allCategories, GRID_SIZE, usedTypes);
-  const colCategories = pickDistinctTypes(allCategories, GRID_SIZE, usedTypes);
-  return { rowCategories, colCategories };
+  const rows = pickDistinctTypes(allCategories, GRID_SIZE, usedTypes);
+  const cols = pickDistinctTypes(allCategories, GRID_SIZE, usedTypes);
+  return {
+    rowCategories: await Promise.all(rows.map((c) => snapshotCategory(c, memo))),
+    colCategories: await Promise.all(cols.map((c) => snapshotCategory(c, memo))),
+  };
 }
 
 // Running stats so we can compare how many rerolls each category pool needs
@@ -68,19 +112,18 @@ let totalAttempts = 0;
 
 // Rerolls until every cell has at least one valid battler
 async function generateSolvableGrid() {
+  const allCategories = await getCategories();
+  const memo = new Map(); // category id -> threshold promise, for this run only
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
-      const grid = await generateGrid();
+      const grid = await generateGrid(allCategories, memo);
       if (await isGridSolvable(grid.rowCategories, grid.colCategories)) {
         gridsGenerated++;
         totalAttempts += attempt;
         console.log(
           `Grid generated in ${attempt} attempt(s); average ${(totalAttempts / gridsGenerated).toFixed(2)} over ${gridsGenerated} grid(s)`
         );
-        return {
-          rowCategories: await Promise.all(grid.rowCategories.map(describeCategory)),
-          colCategories: await Promise.all(grid.colCategories.map(describeCategory)),
-        };
+        return grid;
       }
     } catch (err) {
       console.warn(`Grid attempt ${attempt} failed:`, err.message);

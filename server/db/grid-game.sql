@@ -1,5 +1,6 @@
 DROP TABLE IF EXISTS categories; 
 DROP TABLE IF EXISTS grids;
+DROP TABLE IF EXISTS daily_grids;
 
 CREATE TABLE categories (
   id SERIAL PRIMARY KEY,
@@ -18,9 +19,11 @@ CREATE TABLE categories (
     CHECK (threshold_mode <> 'percentile' OR percentile BETWEEN 0 AND 1)
 );
 
-CREATE TABLE  grids(
-  id SERIAL PRIMARY KEY,
-  rows INTEGER[]NOT NULL,
-  cols INTEGER[] NOT NULL,
-  created_at Timestamp WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+-- One stored grid per UTC day (specs/daily-grid.md §3)
+CREATE TABLE daily_grids (
+  id             SERIAL PRIMARY KEY,
+  grid_date      DATE NOT NULL UNIQUE,
+  row_categories JSONB NOT NULL,
+  col_categories JSONB NOT NULL,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );

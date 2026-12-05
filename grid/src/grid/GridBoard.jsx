@@ -9,9 +9,16 @@ const headerTextClass =
   "font-display text-[0.625rem] sm:text-sm md:text-base uppercase tracking-wide leading-tight text-white break-words hyphens-auto min-w-0";
 
 export default function GridBoard(){
-  const { grid } = useGame();
+  const { grid, gameState } = useGame();
 
-  if (!grid) return <div>Loading Grid</div>;
+  // gameState is null until loading finishes; a missing grid after that means the fetch failed.
+  if (!grid) {
+    return (
+      <p className="font-accent text-sm text-gray-400 text-center py-8">
+        {gameState === null ? "Loading grid…" : "Today's grid isn't available. Try again later."}
+      </p>
+    );
+  }
 
   // Row headers get their own column; only the playable cells stay square.
   const columns = `minmax(3.75rem, 0.7fr) repeat(${grid.colCategories.length}, minmax(0, 1fr))`;
