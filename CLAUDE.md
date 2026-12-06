@@ -33,7 +33,7 @@ live in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md); design docs in `grid/guides/` 
 
 ## Current state / known gaps
 - Grid is 3x3 with 9 guesses (`GRID_SIZE` in `server/api/grid.js`, `STARTING_GUESSES` in `GameContext.jsx`), one daily grid shared by all players.
-- Game progress isn't persisted on the client yet (Phase 3): a refresh restarts today's grid.
+- Game progress and stats live in `localStorage` (`rbl_immaculate_grid_v1`, via `src/GameContext/useGridGameState.js`); nothing is synced to the server or an account. Wrong cells can be retried. At END the board is snapshotted (`scoredCells`) and scored at +25 per correct cell (no wrong-guess penalty); later guesses are unscored practice.
 - `users.username` has no UNIQUE constraint.
 - Score summary's "Your guesses"/"Solutions" sections are empty.
 - Planned: play history per user, persisting finished games.

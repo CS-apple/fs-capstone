@@ -117,7 +117,10 @@ credentials should not be recorded in this document.
 | 2026-12-05 | Share cards are labeled by date ("RBL Grid mm/dd/yy"), not by a grid number. | Adopted | `grid_date` is unique and in order; the serial `id` stays internal. |
 | 2026-12-05 | Curated holiday/theme boards are a possible extension. | Idea | Insert a hand-picked `daily_grids` row ahead of its date. |
 | 2026-12-05 | A streak day is a finished grid (out of guesses or Give up), counted on the server's grid date. | Adopted | Spec: `specs/local-game-state.md` §5. |
-| 2026-12-05 | Wrong cells can be guessed again (each retry spends a guess); correct cells lock. Game ends at 0 guesses, all cells correct, or Give up. | Adopted | Score: −10 per wrong guess, from the guess list. A battler already tried wrong in a cell can't be guessed there again (no guess spent). Spec: `specs/local-game-state.md` §4.3, §4.5. |
+| 2026-12-05 | Wrong cells can be guessed again (each retry spends a guess); correct cells lock. Game ends at 0 guesses or Give up. | Adopted | A solved board needs all 9 guesses, so it isn't a separate end. A battler already tried wrong in a cell can't be guessed there again (no guess spent). Spec: `specs/local-game-state.md` §4.3. |
+| 2026-12-05 | No penalty for wrong guesses; placeholder score is +25 per correct cell until scoring is rewritten (Phase 5). | Adopted | Replaces the earlier −10 per wrong guess. |
+| 2026-12-05 | At END the board is captured (`scoredCells`) and scored; the player can then keep guessing for practice without limit. | Adopted | Practice guesses are logged `scored: false`, never change score, stats, the share or rarity. Correct practice cells show grey with a white outline and glow. |
+| 2026-12-05 | The score summary opens at END, shows the captured board (correct/wrong/blank), offers share, Keep guessing and a today's stats view. | Adopted | Spec: `specs/score-summary.md`. Answers are shown openly after END. Server-recorded daily stats wait for Phase 5. |
 | 2026-12-05 | Phase 3 records stats only; Phase 4's score summary shows them. Rules modal auto-opens on first visit only. | Adopted | Keeps Phase 3 to persistence. |
 
 Add decisions here when they are made. Record the reasoning and any
@@ -220,6 +223,17 @@ consequences that affect implementation.
   grid id, stats (finished-grid streaks), first-visit rules modal. Wrong cells become
   retryable (each retry spends a guess); the game also ends when all 9 cells are
   correct. Saved data keeps a full guess list. No code changes.
+
+### 2026-12-05 — Local game state (phase 3) implemented; score summary spec (phase 4)
+
+- Added `grid/src/GameContext/useGridGameState.js` (localStorage, stats, rules seen)
+  and wired it into `GameContext`, `GridCell`, `Grid`, `RulesModal`, `RemainingGuesses`.
+- Changed course from the phase 3 spec draft: no wrong-guess penalty, no solved-board
+  end, and post-game practice guesses with a captured scored board.
+- Added `specs/score-summary.md`. No phase 4 code yet.
+- Verified: `grid` lint + build. Browser-tested 10 of 12 §9 checks (all passed);
+  streaks and bad saved data remain (steps in `local-game-state.md` §9.1). Nothing
+  committed yet.
 
 Add dated entries for meaningful changes and checks. Note the files or
 components affected, what was verified, and any remaining caveats.

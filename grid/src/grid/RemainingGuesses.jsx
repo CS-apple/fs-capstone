@@ -17,6 +17,7 @@ useEffect(()=>{
 },[guesses, gameState, gameOver])
 
   return (
+    <div className="flex flex-col gap-2 w-full">
     <div className="flex items-center gap-4 w-full">
        <h3 className="font-display uppercase tracking-wider text-lg sm:text-2xl text-white flex items-center gap-3 whitespace-nowrap" aria-live="polite">
         Guesses remaining
@@ -39,6 +40,12 @@ useEffect(()=>{
         Give up?
       </button>
        }   
+    </div>
+    {gameState === "END" && (
+      <p className="font-sans text-xs text-gray-400">
+        Game over. Your score is locked in. Keep guessing for practice; it won't count.
+      </p>
+    )}
     </div>
   )
 }

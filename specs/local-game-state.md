@@ -1,14 +1,14 @@
 # Spec: Local Game State and Stats (Phase 3)
 
-**Status:** Draft · **Date:** 2026-12-05 · **Area:** frontend only (`grid/`)
+**Status:** Implemented, browser testing in progress (2 checks left) · **Date:** 2026-12-05 · **Area:** frontend only (`grid/`)
 
 ## 1. Summary
 Today a refresh throws away the player's game: `cellState`, `guesses` and
 `gameState` live only in memory in
 [`GameContext.jsx`](../grid/src/GameContext/GameContext.jsx). With this phase:
 - refreshing or coming back later the same day restores today's game,
-- a wrong cell can be guessed again, and the game ends when guesses run out or
-  every cell is correct,
+- a wrong cell can be guessed again, and after the game ends the player can keep
+  guessing for practice without changing the score,
 - career stats build up across days in the browser,
 - the rules modal opens by itself the first time a browser loads the grid.
 
@@ -22,9 +22,9 @@ Everything is stored in one `localStorage` key. There are no server changes.
 - Auto-opening the rules modal on the first visit (deferred from
   [`rules-modal.md`](rules-modal.md) §2 and §9).
 - A `useGridGameState` hook that owns reading and writing storage.
-- Unlocking wrong cells so they can be guessed again, and ending the game when
-  every cell is correct (section 4.3). This changes the storage shape, so it lands
-  in this phase.
+- Unlocking wrong cells so they can be guessed again, scoring only correct cells,
+  and unscored practice guesses after END (sections 4.3, 4.4). This changes the
+  storage shape, so it lands in this phase.
 
 **Out of scope**
 - Showing stats anywhere. Phase 4's score summary displays them.
@@ -44,6 +44,7 @@ Key: `rbl_immaculate_grid_v1`. Value: JSON.
     "gridDate": "2026-12-05",
     "guessesRemaining": 6,
     "completed": false,
+    "scoredCells": null,
     "cells": {
       "12,40": {
         "battler": { "id": 3, "name": "Kyle Adams", "image_url": "https://…" },
@@ -51,8 +52,8 @@ Key: `rbl_immaculate_grid_v1`. Value: JSON.
       }
     },
     "guesses": [
-      { "cell": "12,40", "battlerId": 9, "correct": false, "guessedAt": "2026-12-05T14:02:40.000Z" },
-      { "cell": "12,40", "battlerId": 3, "correct": true,  "guessedAt": "2026-12-05T14:03:11.000Z" }
+      { "cell": "12,40", "battlerId": 9, "correct": false, "scored": true, "guessedAt": "2026-12-05T14:02:40.000Z" },
+      { "cell": "12,40", "battlerId": 3, "correct": true,  "scored": true, "guessedAt": "2026-12-05T14:03:11.000Z" }
     ]
   },
   "stats": {
@@ -73,11 +74,13 @@ Key: `rbl_immaculate_grid_v1`. Value: JSON.
 - `cells` is what the board shows: the **latest** guess per cell, keyed
   `"rowId,colId"` like `cellState`. `battler` holds only the fields the board renders
   (`id`, `name`, `image_url`), not the full battler row.
+- `scoredCells` is `null` until END, then a copy of `cells` taken at END. Score
+  and stats use it, so practice guesses after END don't change them.
 - `guesses` is every submitted guess in order, including wrong guesses later
-  replaced by a retry. Phase 5 sends these to the server and can add a guess id to
-  each one.
+  replaced by a retry. `scored` is `false` for practice guesses made after END.
+  Phase 5 sends the scored ones to the server and can add a guess id to each one.
 - `guessesRemaining` is stored for simplicity. It must equal
-  `9 - guesses.length`. On restore, if they disagree, trust `guesses`.
+  `9 -` the number of scored guesses. On restore, if they disagree, trust `guesses`.
 - **Score is not stored.** It is derived (section 4.4).
 - Changes to the design doc's schema
   ([§3.1](../grid/guides/2026-10-10-immaculate-grid-game-design.md)): cells are keyed
@@ -106,8 +109,10 @@ stored game from the old grid is discarded. This is intended.
 ### 4.2 Writes
 - After each recorded guess (the success path in `selectBattler`), append to
   `guesses`, set the cell to that guess and write `game`.
-- When the game reaches END (out of guesses, every cell correct, or **Give up?**), set
-  `game.completed = true`, update stats (section 5) and write.
+- When the game reaches END (out of guesses or **Give up?**), copy `cells` to
+  `scoredCells`, set `game.completed = true`, update stats (section 5) and write.
+- Practice guesses after END are appended with `scored: false` and update `cells`
+  only. `scoredCells` and stats don't change.
 - Write the whole value each time. It is small.
 
 ### 4.3 Retrying wrong cells and ending the game
@@ -117,11 +122,17 @@ a button while the cell is empty. Change this:
   Clicking it opens the search modal, and a new guess replaces it, right or wrong.
   Each retry spends a guess.
 - **A correct cell locks**, as it does now.
-- **The game ends** when any of these happens:
-  - guesses reach 0 (the existing effect in
-    [`RemainingGuesses.jsx`](../grid/src/grid/RemainingGuesses.jsx)),
-  - all 9 cells are correct (new: the board is solved, so there is nothing left to guess),
-  - the player presses **Give up?**.
+- **The game ends** when guesses reach 0 (the existing effect in
+  [`RemainingGuesses.jsx`](../grid/src/grid/RemainingGuesses.jsx)) or the player
+  presses **Give up?**. A solved board is not a separate end condition: filling 9
+  cells takes 9 correct guesses, which is every guess.
+- **Practice after END:** the board is captured for scoring, then empty and wrong
+  cells stay clickable. Practice guesses are checked by the server as usual but
+  never change the score or stats. A line under the guess counter says so.
+- **Practice styling:** a correct practice guess (a cell correct on the live board but
+  not in `scoredCells`) is shown in grey: white outline, slight white glow, greyed
+  image (`.cell-practice`). A wrong practice guess looks like any wrong guess (red).
+  Wrong guesses stay visible on the board during play.
 - The single-use rule doesn't change: `isBattlerUsed` blocks only battlers placed
   **correctly**, so a battler from a wrong guess can be tried in another cell.
 - **The same wrong battler can't be guessed twice in the same cell.** If the guess
@@ -129,14 +140,14 @@ a button while the cell is empty. Change this:
   rejects it with a message ("You already tried this battler here") and spends no
   guess, the same way a used battler is blocked. Check this before the request is sent.
 - The rules copy in [`RulesModal.jsx`](../grid/src/grid/RulesModal.jsx) gains one line:
-  "Wrong squares can be guessed again, which uses another guess." It also adds the
-  solved-board end to the "game ends" line.
+  "Wrong squares can be guessed again, which uses another guess." The scoring line
+  drops the −10 penalty, and a new line explains practice guesses after END.
 
 ### 4.4 Score
-Score stays derived, never stored. Derive it from the guess list, not `cellState`,
-so a fixed cell keeps its earlier penalty: +25 per correct cell, −10 per wrong
-**guess**, floored at 0. This matches the rules text "−10 for each wrong one" now
-that a cell can take several guesses. Phase 5 replaces this formula with rarity.
+Score stays derived, never stored: +25 per correct cell, counted from `cellState`
+during play and from `scoredCells` after END. Wrong guesses cost nothing, as in a
+standard immaculate grid (the earlier −10 penalty is dropped). Phase 5 replaces
+this formula with rarity.
 
 ### 4.5 Bad or missing storage
 - No key → empty state (`rulesSeen: false`, `game: null`, zeroed stats).
@@ -153,7 +164,7 @@ Updated in the hook, once per grid, using `grid.date`.
 | --- | --- |
 | `gamesPlayed` | +1 on the first recorded guess of a grid, or at END if the player gave up without guessing. |
 | `gamesCompleted` | +1 when the grid reaches END. |
-| `totalCorrectCells` | += cells that are correct at END. |
+| `totalCorrectCells` | += cells that are correct in `scoredCells` at END. |
 | `currentStreak` | At END: +1 if `lastCompletedDate` is the day before `grid.date`; otherwise 1. |
 | `maxStreak` | At END: `max(maxStreak, currentStreak)`. |
 | `lastCompletedDate` | At END: `grid.date`. |
@@ -192,38 +203,69 @@ Updated in the hook, once per grid, using `grid.date`.
   - save after a successful guess,
   - `gameOver()` calls `completeGame` once,
   - expose `rulesSeen` and `markRulesSeen` (for `Grid.jsx`).
-- **Edit:** `GameContext.jsx` also keeps a `guessLog` array, derives `score` from
-  it, and ends the game when all cells are correct.
+- **Edit:** `GameContext.jsx` also keeps a `guessLog` array and a `scoredCells`
+  snapshot, derives `score` from correct cells, and accepts practice guesses after END.
 - **Edit:** `GridCell.jsx`: a wrong cell renders as a button that opens the search
-  modal (keeping its red name). A correct cell stays a non-button.
-- **Edit:** `RulesModal.jsx`: retry and solved-board lines (section 4.3).
+  modal (keeping its red name), also after END. A correct cell stays a non-button.
+- **Edit:** `RulesModal.jsx`: retry, scoring and practice lines (section 4.3).
+- **Edit:** `RemainingGuesses.jsx`: practice note shown at END.
 - **Edit:** `Grid.jsx`: auto-open the rules modal and call `markRulesSeen` on close.
-- **Check:** `RemainingGuesses.jsx`. No change expected, because its effect skips
-  when `gameState` is already `END`.
 
 ## 9. Acceptance criteria
-- [ ] Clicking a wrong cell opens the search modal. A retry spends a guess and
+- [x] Clicking a wrong cell opens the search modal. A retry spends a guess and
       replaces the cell. A correct cell can't be clicked.
-- [ ] Filling all 9 cells correctly ends the game with guesses left.
-- [ ] Guessing a battler already tried wrong in that cell is blocked with a message
+- [x] After END (out of guesses or **Give up?**), empty and wrong cells can still be
+      guessed. Those guesses update the board but not the score or stats, and
+      survive a refresh.
+- [x] Guessing a battler already tried wrong in that cell is blocked with a message
       and spends no guess. The same battler can still be tried in another cell.
-- [ ] Score counts −10 for every wrong guess, including ones later fixed.
-- [ ] After a refresh mid-game, cells, the guess list, guesses left and score are
+- [x] Score is +25 per correct cell; wrong guesses cost nothing.
+- [x] After a refresh mid-game, cells, the guess list, guesses left and score are
       unchanged.
-- [ ] A finished game reloads as END with the **Score Summary** button, and the
-      cells can't be clicked.
-- [ ] Reloading a finished game doesn't change `gamesCompleted` or the streak.
-- [ ] A new grid id (another day, or `DELETE FROM daily_grids …` then reload) starts
+- [x] A finished game reloads as END with the **Score Summary** button and the
+      same score.
+- [x] Reloading a finished game doesn't change `gamesCompleted` or the streak.
+- [x] A new grid id (another day, or `DELETE FROM daily_grids …` then reload) starts
       a fresh board and keeps the stats.
 - [ ] Streaks: setting `lastCompletedDate` to yesterday in devtools and finishing
       gives `currentStreak + 1`. An older date resets it to 1. `maxStreak` follows.
-- [ ] **Give up?** with no guesses counts as played and completed.
+- [x] **Give up?** with no guesses counts as played and completed.
 - [ ] A corrupt value (for example `"{"`) or `version: 2` doesn't crash and is
       replaced on the next write.
-- [ ] With storage blocked (Safari private mode, or `localStorage.setItem` stubbed
+- [x] With storage blocked (Safari private mode, or `localStorage.setItem` stubbed
       to throw), the game plays normally.
-- [ ] The rules modal opens by itself on the first visit only.
-- [ ] `npm run lint` and `npm run build` pass in `grid/`.
+- [x] The rules modal opens by itself on the first visit only.
+- [x] `npm run lint` and `npm run build` pass in `grid/`.
+
+### 9.1 How to run the two remaining checks
+Run these in the browser console on the grid page. The game reads storage only
+when the page loads, so **always reload after editing the value**.
+
+**Streaks**
+1. Find today's grid date: `curl $VITE_API/grid` and read `date` (UTC, e.g.
+   `2026-12-06`).
+2. Set a streak that ended the day before, and clear today's game:
+   ```js
+   const k = 'rbl_immaculate_grid_v1', s = JSON.parse(localStorage[k]);
+   s.game = null;
+   s.stats = { ...s.stats, currentStreak: 3, maxStreak: 3, lastCompletedDate: '<grid date minus 1 day>' };
+   localStorage[k] = JSON.stringify(s);
+   ```
+3. Reload and press **Give up?**, then inspect `JSON.parse(localStorage.rbl_immaculate_grid_v1).stats`.
+   Expect `currentStreak: 4`, `maxStreak: 4`, `lastCompletedDate: '<grid date>'`.
+4. Repeat step 2 with `lastCompletedDate` set **two** days before and `maxStreak: 5`.
+   After **Give up?**, expect `currentStreak: 1`, `maxStreak: 5`.
+
+**Bad saved data**
+1. `localStorage.rbl_immaculate_grid_v1 = '{'` (not valid JSON), then reload.
+   Expect: no crash, a fresh board, and the rules modal opens (because `rulesSeen`
+   reads as false). The stored value is still `'{'`.
+2. Make one guess. The value is now valid JSON with `version: 1`, the guess in
+   `game.guesses`, and `stats.gamesPlayed: 1` (stats start over; that's intended).
+3. Repeat with a future version:
+   `localStorage.rbl_immaculate_grid_v1 = JSON.stringify({ version: 2, rulesSeen: true })`,
+   then reload. Same result: fresh board, rules modal opens, and the next guess
+   rewrites the value as `version: 1`.
 
 ## 10. Open questions / notes for later phases
 - Phase 4: show stats in the score summary, displaying the streak as 0 after missed

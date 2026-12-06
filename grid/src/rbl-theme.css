@@ -132,6 +132,13 @@
     box-shadow: 0 0 15px var(--color-match-incorrect-glow, rgba(239, 68, 68, 0.35));
   }
 
+  /* Practice (post-game) correct guess: grey with a white outline + glow, so it reads as unscored */
+  .cell-practice {
+    background: rgba(255, 255, 255, 0.08);
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.25);
+  }
+
   /* Fallback for plain CSS (Tailwind v4 generates this utility from --animate-fade-in) */
   .animate-fade-in {
     animation: var(--animate-fade-in, fade-in 0.3s ease-out);

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useGame, STARTING_GUESSES, POINTS_CORRECT, POINTS_WRONG } from '../GameContext/GameContext'
+import { useGame, STARTING_GUESSES, POINTS_CORRECT } from '../GameContext/GameContext'
 
 export default function RulesModal({ open, onClose, returnFocusRef }) {
   const { grid } = useGame()
@@ -48,14 +48,19 @@ export default function RulesModal({ open, onClose, returnFocusRef }) {
             You have <strong className="text-white">{STARTING_GUESSES} guesses</strong>. Each submission
             uses a guess, right or wrong.
           </li>
+          <li>Wrong squares can be guessed again, which uses another guess.</li>
           <li>A battler you've already placed correctly can't be used again.</li>
           <li>
-            <strong className="text-white">Scoring:</strong> +{POINTS_CORRECT} for each correct square,
-            −{POINTS_WRONG} for each wrong one. Your score never goes below 0.
+            <strong className="text-white">Scoring:</strong> +{POINTS_CORRECT} for each correct square.
+            Wrong guesses don't cost points.
           </li>
           <li>
             The game ends when you run out of guesses or press <strong className="text-white">Give up?</strong>.
-            Then open <strong className="text-white">Score Summary</strong> to see your results.
+            Your board is scored as it stands then; open <strong className="text-white">Score Summary</strong> to
+            see your results.
+          </li>
+          <li>
+            After that you can keep guessing for practice. Practice guesses don't change your score.
           </li>
         </ul>
         <button

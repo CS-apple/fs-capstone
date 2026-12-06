@@ -18,7 +18,7 @@ export default function SearchModal() {
 
   const results = !query.trim() || selectedBattler
     ? []
-    : battlerList.filter(b => b.name.toLowerCase().includes(query.toLowerCase())).slice(0, MAX_RESULTS)
+    : (battlerList ?? []).filter(b => b.name.toLowerCase().includes(query.toLowerCase())).slice(0, MAX_RESULTS)
 
   function handleSelectedBattler(battler) {
     setSelectedBattler(battler)
@@ -40,7 +40,7 @@ export default function SearchModal() {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
-    const targetBattler = selectedBattler || battlerList.find(b => b.name.toLowerCase() === query.trim().toLowerCase())
+    const targetBattler = selectedBattler || (battlerList ?? []).find(b => b.name.toLowerCase() === query.trim().toLowerCase())
     if (!targetBattler) {
       setError("Battler not found — pick one from the list")
       return

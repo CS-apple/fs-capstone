@@ -1,14 +1,22 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import GridBoard from './GridBoard'
 import RemainingGuesses from './RemainingGuesses'
 import SearchModal from './SearchModal'
 import ScoreSummary from '../scoreSummary/ScoreSummary'
 import RulesModal from './RulesModal'
+import { useGame } from '../GameContext/GameContext'
 
 
 export default function Grid() {
   const [rulesOpen, setRulesOpen] = useState(false)
   const rulesBtnRef = useRef(null)
+  const { grid, rulesSeen, markRulesSeen } = useGame()
+  // First visit: the rules open by themselves once the grid has loaded.
+  const showRules = rulesOpen || (Boolean(grid) && !rulesSeen)
+  const closeRules = useCallback(() => {
+    setRulesOpen(false)
+    markRulesSeen()
+  }, [markRulesSeen])
 
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col items-center gap-6 py-4 animate-fade-in">
@@ -23,7 +31,7 @@ export default function Grid() {
             <GridBoard />
             <SearchModal />
             <ScoreSummary />
-            <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} returnFocusRef={rulesBtnRef} />
+            <RulesModal open={showRules} onClose={closeRules} returnFocusRef={rulesBtnRef} />
       </section>
     </div>
   )
