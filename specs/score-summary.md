@@ -1,6 +1,6 @@
 # Spec: Score Summary, Share and Today's Stats (Phase 4b)
 
-**Status:** Implemented (browser check outstanding) · **Date:** 2026-12-05 (revised 2026-12-07) · **Area:** frontend (`grid/`) + one read-only endpoint (`server/`)
+**Status:** Done · **Date:** 2026-12-05 (completed 2026-12-07) · **Area:** frontend (`grid/`) + one read-only endpoint (`server/`)
 **Depends on:** [`guess-recording.md`](guess-recording.md) (Phase 4a), for **Most popular**.
 
 ## 1. Summary
