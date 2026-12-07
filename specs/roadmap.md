@@ -26,8 +26,9 @@
 | 0. Category pool audit | — | Skipped: ~51 active categories; `pickDistinctTypes()` already enforces six distinct types |
 | 1. 3x3 grid, 9 guesses | (this doc) | Done 2026-12-04; browser-verified (desktop, iPad mini, iPhone 17) |
 | 2. Daily puzzle | [`specs/daily-grid.md`](daily-grid.md) | Done 2026-12-05; API- and browser-verified |
-| 3. Local storage + stats | [`specs/local-game-state.md`](local-game-state.md) | Spec written 2026-12-05 |
-| 4. Score summary + share card | `specs/score-summary-share.md` (to write) | Not started |
+| 3. Local storage + stats | [`specs/local-game-state.md`](local-game-state.md) | Done 2026-12-06 |
+| 4a. Guess recording | [`specs/guess-recording.md`](guess-recording.md) | Done 2026-12-07; API- and browser-verified |
+| 4b. Score summary + share card | [`specs/score-summary.md`](score-summary.md) | Spec revised 2026-12-06; after 4a |
 | 5. Rarity scoring | `specs/rarity-scoring.md` (to write) | Needs formula discussion |
 
 ## Gap analysis
@@ -54,10 +55,11 @@
 | Persistence | `localStorage` key `rbl_immaculate_grid_v1` | None (refresh loses game) | Phase 3 |
 | Stats | Played, completed, streaks, correct cells | None | Phase 3 |
 | Game over | When guesses = 0 or all cells filled | Guesses = 0 or "Give up?" | Phase 3: wrong cells become retryable; board is scored at END, then unscored practice guesses are allowed (`local-game-state.md` §4.3) |
-| Score summary | Score + share | Score only; "Your guesses"/"Solutions" empty | Phase 4 |
-| Share | Emoji scorecard to clipboard | None | Phase 4; social/email deferred |
+| Score summary | Score + share | Score only; "Your guesses"/"Solutions" empty | Phase 4b |
+| Share | Emoji scorecard to clipboard | None | Phase 4b: Copy results only; Web Share/X/social/email deferred |
+| Guess recording | Not specified | Guesses checked, not stored | Phase 4a (feeds Most popular and Phase 5 rarity) |
 | Scoring | Correct count (`8/9`), rarity optional | +25 / −10 points | Phase 5 (rarity); share card shows correct count until then |
-| Search results | Headshot + W–L record, debounced | Name filter, 5 results | Small polish item, can join Phase 4 |
+| Search results | Headshot + W–L record, debounced | Name filter, 5 results | Separate polish item, not part of Phase 4 (decided 2026-12-06) |
 | Auth / profile save | Not required | Local auth for testing | Out of scope: RBL adapts it to their existing accounts at handoff |
 
 ## Phase 1: 3x3 grid (done)
@@ -99,32 +101,42 @@ Requirements to cover:
 - First-visit auto-open of the rules modal (deferred from `rules-modal.md`).
 - Likely shape: a `useGridGameState` hook (`.jsx`) used by `GameContext`.
 
-## Phase 4: Score summary and share (spec: `specs/score-summary.md`)
+## Phase 4: split into two builds (decided 2026-12-06)
 
-Requirements to cover:
+Split to keep each build small: 4a only writes data, and 4b reads it.
+
+### 4a. Guess recording (spec: `specs/guess-recording.md`)
+- `grid_guesses` table (grid, cell, battler), cascade-deleted with its grid.
+- `POST /grid` records only correct, scored guesses (revised 2026-12-07). The client
+  sends `scored`, and only `true` counts. The response is unchanged.
+- No player identity yet (Phase 5): counts are per guess, not per player.
+
+### 4b. Score summary and share (spec: `specs/score-summary.md`)
 - Summary opens at END and shows the captured board (`scoredCells`): correct, wrong,
   blank. Practice guesses never appear in it or in the share.
 - **Keep guessing** (unscored practice) and **See today's stats** (same modal, second view).
-- Today's stats in this phase: possible answers per cell (`GET /grid/:id/answers`).
+- Today's stats: possible answers per cell and most popular correct answer per cell
+  (`GET /grid/:id/stats`). Accuracy and score distribution dropped.
 - ~~End the game when all cells are correct~~: dropped. Filling 9 cells takes all 9 guesses, so guesses = 0 already covers it (`local-game-state.md` §4.3).
 - Show the stats recorded in Phase 3 (streak shows 0 after missed days).
-- "Copy scorecard" emoji grid (🟩 correct, 🟥 wrong, ⬜ unused) with an "RBL Grid mm/dd/yy" header,
-  score and link; clipboard API with a fallback message.
-- Share: Web Share where available, Copy, Post to X. Other targets are open.
+- **Copy results** only: "RBL Immaculate Grid mm/dd/yy", "Score: 7/9", emoji grid
+  (🟩 correct, 🟥 wrong, ⬜ unused), "Play at: <link>". Clipboard fallback textarea.
+  Web Share, X and other targets are deferred.
 
 ## Phase 5: Rarity scoring (formula discussion first)
 
 Agreed direction (2026-12-04):
-- Record every guess per grid cell in a server table; only correct guesses count
-  toward the distribution.
+- Correct, scored guesses per grid cell are recorded server-side (Phase 4a,
+  `grid_guesses`) and make up the distribution.
 - A correct guess scores by how far it sits from the middle of that cell's
   distribution (rarer answer → more points), e.g. using the standard deviation.
 - Scores are provisional during the day and **finalized when the grid rolls over**.
-- The client keeps the guess (guess id, grid, cell) in local storage; the point value
-  is calculated server-side and shown when available.
-- Practice guesses (`scored: false`) never count toward the distribution.
-- The rest of today's stats (games, average score, most popular, accuracy, score
-  distribution) build on the same server-side guess table (`score-summary.md` §6.2).
+- The client already keeps the grid, cell and battler in local storage; the point value
+  is calculated server-side from those and shown when available.
+- Practice guesses (`scored: false`) are never recorded.
+- Games played today and average score build on the same guess table once player
+  identity exists. Most popular ships in 4b. Accuracy and score distribution were
+  dropped (2026-12-06).
 - To define in the spec: exact formula, small-sample behavior early in the day,
   anonymous user identity for counting guesses, what the client shows before finalization.
 

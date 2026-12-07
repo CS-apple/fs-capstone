@@ -9,10 +9,10 @@
   "scripts": {
     "dev": "node --watch --env-file=.env server.js",
     "start": "node server.js",
-    "db:rb-schema": "psql \"$DATABASE_URL\" -f db/RB_schema.sql",
     "db:grid-schema": "psql \"$DATABASE_URL\" -f db/grid-game.sql",
     "db:category-thresholds-migration": "psql \"$DATABASE_URL\" -f db/category-thresholds-migration.sql",
     "db:daily-grids-migration": "psql \"$DATABASE_URL\" -f db/daily-grids-migration.sql",
+    "db:grid-guesses-migration": "psql \"$DATABASE_URL\" -f db/grid-guesses-migration.sql",
     "db:user-schema": "psql \"$DATABASE_URL\" -f db/grid-users.sql",
     "db:grid-categories-seed": "node --env-file=.env db/grid-categories-seed.js",
     "db:user-seed": "node --env-file=.env db/grid-users-seed.js",

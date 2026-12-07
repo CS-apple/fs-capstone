@@ -1,6 +1,7 @@
-# Spec: Score Summary, Share and Today's Stats (Phase 4)
+# Spec: Score Summary, Share and Today's Stats (Phase 4b)
 
-**Status:** Draft · **Date:** 2026-12-05 · **Area:** frontend (`grid/`) + one read-only endpoint (`server/`)
+**Status:** Draft · **Date:** 2026-12-05 (revised 2026-12-06) · **Area:** frontend (`grid/`) + one read-only endpoint (`server/`)
+**Depends on:** [`guess-recording.md`](guess-recording.md) (Phase 4a), for **Most popular**.
 
 ## 1. Summary
 When the game ends, the player sees what they scored and can share it. Today the
@@ -10,9 +11,10 @@ When the game ends, the player sees what they scored and can share it. Today the
 - the summary opens by itself when the game ends,
 - it shows the **captured board** (`scoredCells`, from
   [`local-game-state.md`](local-game-state.md) §3), the score and the player's stats,
-- the player can share a spoiler-free scorecard built from the captured board,
+- the player can copy a spoiler-free scorecard built from the captured board,
 - the player can choose **Keep guessing** (practice, unscored) or **See today's
-  stats**, which switches the same modal to a second view.
+  stats**, which switches the same modal to a second view showing possible answers
+  and the most popular answer per cell.
 
 Practice guesses made after the game ends never appear in the summary or the share.
 They exist only on the live board, for the player.
@@ -20,18 +22,19 @@ They exist only on the live board, for the player.
 ## 2. Scope
 **In scope**
 - Opening the summary automatically at END (section 3).
-- Result view: captured board, correct count, score, personal stats, share,
-  **Keep guessing**, **See today's stats** (section 4).
-- Share text and share actions (section 5).
-- Today's stats view with **possible answers per cell**, backed by a new endpoint
-  (section 6).
+- Result view: captured board, correct count, score, personal stats, **Copy
+  results**, **Keep guessing**, **See today's stats** (section 4).
+- Share text and the copy action (section 5).
+- Today's stats view: **possible answers** and **most popular** per cell, backed by
+  one new endpoint (section 6).
 
 **Out of scope**
-- Rarity scoring, and the daily stats that need guesses recorded on the server: games
-  played today, average score, most popular answers, accuracy per cell, score
-  distribution. These come with Phase 5 (section 6.2).
-- Sharing an image of the board. Text only for now.
-- Replaying past grids.
+- Share targets other than copy (Web Share, X, Facebook, email). Deferred
+  (decided 2026-12-06).
+- Accuracy per cell and score distribution. Dropped (decided 2026-12-06).
+- Games played today and average score. They need player identity (Phase 5).
+- Rarity scoring (Phase 5).
+- Sharing an image of the board, and replaying past grids.
 
 ## 3. When the summary opens
 - **At END during play** (out of guesses or **Give up?**): the summary opens on the
@@ -46,8 +49,7 @@ They exist only on the live board, for the player.
 ## 4. Result view
 Top to bottom, in one modal with no nested cards (see the flat UI preference):
 
-1. **Title and date:** "RBL Grid" and the grid date as `mm/dd/yy` (matches the
-   decision log: share cards are labeled by date).
+1. **Title and date:** "RBL Immaculate Grid" and the grid date as `mm/dd/yy`.
 2. **Captured board:** a 3×3 mini grid read from `scoredCells`. Each square is one of:
    - **correct:** the existing green cell style (`.cell-correct`),
    - **wrong:** the existing red cell style (`.cell-incorrect`),
@@ -62,7 +64,7 @@ Top to bottom, in one modal with no nested cards (see the flat UI preference):
    `useGridGameState`. Show the current streak as **0** when `lastCompletedDate` is
    earlier than the day before today's `grid.date` (`local-game-state.md` §5). Use
    the same UTC date helper.
-6. **Share** (section 5).
+6. **Copy results** (section 5).
 7. **Keep guessing:** the primary action. It isn't shown when all 9 cells were
    correct, because there's nothing left to practice. Its line under the button:
    "Practice guesses don't change your score or stats."
@@ -75,57 +77,71 @@ Top to bottom, in one modal with no nested cards (see the flat UI preference):
 Built only from `scoredCells`, in the grid's row and column order:
 
 ```
-RBL Grid 12/05/26
-7/9
+RBL Immaculate Grid 12/05/26
+Score: 7/9
 🟩🟥🟩
 ⬜🟩🟩
 🟩🟩🟥
-<game link>
+Play at: <game link>
 ```
 
 - 🟩 correct, 🟥 wrong, ⬜ blank.
-- The score line is the **correct count**, not the placeholder points. Phase 5 can add
-  a rarity line.
+- The score line is the **correct count**, not the placeholder points. Phase 5
+  replaces it with the rarity score in the same `Score:` line.
 - No battler names (spoiler-free).
+- Game link: `window.location.origin` until the deployed URL is decided.
 
-### 5.2 Actions
-- **Share:** `navigator.share({ text })` where it exists (most phones). If the player
-  cancels, do nothing.
-- **Copy:** `navigator.clipboard.writeText(text)`. On success, the button reads
-  "Copied!" for 2 seconds. If the clipboard is unavailable or rejects, show the text in a
-  read-only, pre-selected textarea with "Copy this text to share".
-- **Post to X:** a link to `https://twitter.com/intent/tweet?text=<encoded text>`
-  in a new tab.
-- Show **Share** only when `navigator.share` exists. **Copy** and **Post to X** are
-  always shown.
+### 5.2 Copy results
+- `navigator.clipboard.writeText(text)`. On success, the button reads "Copied!" for
+  2 seconds.
+- If the clipboard is unavailable or rejects, show the text in a read-only,
+  pre-selected textarea with "Copy this text to share".
 
 ## 6. Today's stats view
-### 6.1 Possible answers (this phase)
-- A 3×3 grid with the row and column category names as headers. Each cell shows
-  how many battlers match both categories.
+Two sections, each a 3×3 grid with the row and column category names as headers.
+
+### 6.1 Possible answers
+- Each cell shows how many battlers match both categories.
 - Each count has a **Show** button that expands that cell's answer list (name and
-  image) in place. Only one cell is expanded at a time. Answers are shown openly: if
-  a player uses them during practice, that's their choice.
-- **New endpoint:** `GET /grid/:id/answers` returns
-  `{ cells: { "rowId,colId": { count, battlers: [{ id, name, image_url }] } } }`, read
-  from the grid's stored snapshots. Add an `answersForCell(rowCat, colCat)` query next
-  to `hasMatch` in `server/db/queries/grid-categories.js`, using the same
-  `categoryCondition`, so answers and guess checking can't disagree.
-  - It reveals answers, so the client only calls it after the game ends. The server
-    doesn't enforce this; the answers aren't secret, and there's no account to check.
-  - Errors: 404 if the grid doesn't exist. Plain text, as elsewhere.
-- Loading the view fetches once per grid. While loading, show "Loading…". On error,
-  show "Couldn't load today's answers." and the **Back** button still works.
+  image) in place, scrolling if long. Only one cell is expanded at a time. Answers are
+  shown openly: if a player uses them during practice, that's their choice.
 
-### 6.2 Later (Phase 5, needs guesses recorded on the server)
-Planned sections for this view, once guesses and finished games are stored per grid:
-- games played today and average score,
-- most popular correct answer per cell, with its share of correct answers,
-- accuracy per cell,
-- score distribution across players.
+### 6.2 Most popular
+- Each cell shows the most common **correct, scored** answer: battler image, name,
+  and its share of that cell's correct scored answers as a whole percent (e.g. "39%").
+- Ties go to the battler whose name sorts first.
+- A cell with no correct scored guesses yet shows "No correct answers yet".
+- Numbers count guesses, not players, until Phase 5 adds player identity
+  (`guess-recording.md` §2).
 
-Only **scored** guesses count (`scored !== false`). Practice guesses must never reach
-these numbers or the rarity distribution.
+### 6.3 Endpoint
+`GET /grid/:id/stats` returns:
+
+```json
+{
+  "cells": {
+    "rowId,colId": {
+      "count": 12,
+      "battlers": [{ "id": "pjr324fzi", "name": "…", "image_url": "…" }],
+      "popular": { "id": "pjr324fzi", "name": "…", "image_url": "…", "percent": 39 }
+    }
+  }
+}
+```
+
+- `battlers`: `answersForCell(rowCat, colCat)` next to `hasMatch` in
+  `server/db/queries/grid-categories.js`, using the same `categoryCondition`, so
+  answers and guess checking can't disagree. Sorted by name.
+- `popular`: `mostPopularByCell(gridId)` in `server/db/queries/grid-guesses.js`.
+  One query for the whole grid (every row in `grid_guesses` is correct and scored). `null` when a cell has
+  none.
+- It reveals answers, so the client only calls it after the game ends. The server
+  doesn't enforce this; the answers aren't secret, and there's no account to check.
+- Errors: 404 if the grid doesn't exist or the id isn't an integer. Plain text, as
+  elsewhere.
+- The client fetches it when the view opens. While loading, show "Loading…". On
+  error, show "Couldn't load today's stats." and the **Back** button still works.
+  Re-opening the view fetches again, so Most popular stays current.
 
 ## 7. Implementation shape
 - **Edit:** `GameContext.jsx`: open the summary (`setSummaryActive(true)`) inside
@@ -133,37 +149,37 @@ these numbers or the rarity distribution.
   `stats` value from `useGridGameState`.
 - **Edit:** `ScoreSummary.jsx`: rebuild as the two views (`"result"` | `"today"`
   local state, reset to `"result"` on open). Remove the empty "Your guesses" and
-  "Solutions" sections.
+  "Solutions" sections and the nested cards.
 - **New:** `scoreSummary/SummaryBoard.jsx` (captured mini grid),
-  `scoreSummary/ShareButtons.jsx`, `scoreSummary/TodaysStats.jsx`.
-- **New:** `scoreSummary/shareText.js`: a pure `buildShareText(grid, scoredCells)`,
+  `scoreSummary/CopyResults.jsx`, `scoreSummary/TodaysStats.jsx`.
+- **New:** `scoreSummary/shareText.js`: a pure `buildShareText(grid, scoredCells, link)`,
   so the format is easy to check.
-- **Edit:** `api/grid_api.js`: `getGridAnswers(gridId)`.
-- **Edit:** `server/api/grid.js` + `grid-categories.js`: the answers endpoint.
-- **Move:** the UTC "previous day" helper from `useGridGameState.js` into a small
-  shared `dates.js`, used by both stats and the streak display.
+- **New:** `src/dates.js`: move the UTC `previousDay` helper out of
+  `useGridGameState.js` and add `formatShareDate("2026-12-05") → "12/05/26"`. Both
+  work on the date string, so the device time zone can't shift them.
+- **Edit:** `api/grid_api.js`: `getGridStats(gridId)`.
+- **Edit:** `server/api/grid.js`, `grid-categories.js`, `grid-guesses.js`: the
+  stats endpoint.
 
 ## 8. Acceptance criteria
 - [ ] Running out of guesses opens the summary on the result view. So does **Give up?**.
 - [ ] Reloading a finished game doesn't open it by itself, and **Score Summary** does.
 - [ ] The summary board matches the board at END. It doesn't change after practice
       guesses, including after a refresh.
-- [ ] Copied share text matches section 5.1 exactly, in row and column order, with
-      no names.
-- [ ] **Copy** works, and the fallback textarea appears when the clipboard is
-      blocked. **Share** only appears where `navigator.share` exists.
+- [ ] Copied text matches section 5.1 exactly, in row and column order, with no names.
+- [ ] **Copy results** works, and the fallback textarea appears when the clipboard
+      is blocked.
 - [ ] **Keep guessing** closes the modal and the board accepts practice guesses. It's
       hidden on a 9/9 board.
-- [ ] **See today's stats** swaps the view in place. Counts match
-      `GET /grid/:id/answers`, **Show** expands one cell, and **Back** returns.
+- [ ] **See today's stats** swaps the view in place. Counts match the endpoint,
+      **Show** expands one cell, and **Back** returns.
+- [ ] Most popular shows the top correct scored answer and percent per cell. Practice
+      guesses don't change it. Empty cells show "No correct answers yet".
 - [ ] A streak with a missed day shows 0. One finished yesterday shows its value.
-- [ ] `curl /grid/<id>/answers` returns 9 cells. A bad id returns 404.
+- [ ] `curl /grid/<id>/stats` returns 9 cells. A bad id returns 404.
 - [ ] `npm run lint` and `npm run build` pass in `grid/`.
 
 ## 9. Open questions
-- Which share targets beyond Web Share, Copy and X (Facebook only shares a URL,
-  not text; Reddit; email)?
-- The game link in the share text: the deployed URL isn't decided yet. Until it is,
-  use `window.location.origin`.
+- The deployed game URL for the share text.
 - Should the today's stats view also be reachable before finishing? Not in this spec,
   because it reveals answers.

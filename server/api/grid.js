@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { getCategories, isGridSolvable, checkGuess, snapshotCategory } from "#db/queries/grid-categories";
 import { getGridByDate, getGridById, insertGrid } from "#db/queries/daily-grids";
+import { recordGuess } from "#db/queries/grid-guesses";
 import requireBody from "#middleware/requireBody";
 
 const router = Router();
@@ -21,7 +22,7 @@ router.get("/", async (req, res) => {
 });
 
 router.post("/", requireBody(["gridId", "battlerId", "rowCategoryId", "colCategoryId"]), async (req, res) => {
-  const { gridId, battlerId, rowCategoryId, colCategoryId } = req.body;
+  const { gridId, battlerId, rowCategoryId, colCategoryId, scored } = req.body;
   if (!Number.isInteger(Number(gridId))) return res.status(404).send("grid not found");
 
   const grid = await getGridById(Number(gridId));
@@ -32,6 +33,18 @@ router.post("/", requireBody(["gridId", "battlerId", "rowCategoryId", "colCatego
   if (!rowCat || !colCat) return res.status(400).send("category is not part of this grid");
 
   const isValid = await checkGuess(battlerId, rowCat, colCat);
+
+  // Only correct guesses made during play count toward stats (specs/guess-recording.md §4).
+  // Anything but a literal true is treated as practice. A failed insert must not cost
+  // the player their answer, so it's logged, not thrown.
+  if (isValid && scored === true) {
+    try {
+      await recordGuess({ gridId: grid.id, rowCategoryId: rowCat.id, colCategoryId: colCat.id, battlerId });
+    } catch (err) {
+      console.error("Couldn't record guess:", err);
+    }
+  }
+
   return res.status(200).json({ correct: isValid });
 });
 

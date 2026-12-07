@@ -111,9 +111,10 @@ export function GameProvider({ children }) {
       return false;
     }
 
+    const scored = gameState === "PLAY";
     submittingRef.current = true;
     try {
-      const result = await submitGuess({ gridId: grid.id, rowCategoryId: rowId, colCategoryId: colId, battlerId: battler.id });
+      const result = await submitGuess({ gridId: grid.id, rowCategoryId: rowId, colCategoryId: colId, battlerId: battler.id, scored });
       if (result.error) {
         alert("Couldn't submit your guess. Check your connection and try again.");
         return false;
@@ -132,7 +133,7 @@ export function GameProvider({ children }) {
           cell: cellKey,
           battlerId: battler.id,
           correct: result.correct,
-          scored: gameState === "PLAY",
+          scored,
           guessedAt: new Date().toISOString(),
         },
       ];

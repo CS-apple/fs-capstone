@@ -39,12 +39,13 @@ export async function getTodaysGrid() {
 
 // Returns { correct: boolean } on success, or { error: string } if the request failed.
 // Server errors are plain text, so check response.ok before parsing JSON.
-export async function submitGuess({ gridId, battlerId, rowCategoryId, colCategoryId }) {
+// `scored` is true for guesses made during play, false for practice after END.
+export async function submitGuess({ gridId, battlerId, rowCategoryId, colCategoryId, scored }) {
   try {
     const response = await fetch(`${API}/grid`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ gridId, battlerId, rowCategoryId, colCategoryId }),
+      body: JSON.stringify({ gridId, battlerId, rowCategoryId, colCategoryId, scored }),
     });
     if (!response.ok) {
       const text = await response.text();

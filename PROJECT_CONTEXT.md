@@ -238,6 +238,20 @@ consequences that affect implementation.
    Nothing
   committed yet.
 
+### 2026-12-07 — Guess recording (phase 4a) implemented
+
+- New `grid_guesses` table (`server/db/grid-guesses-migration.sql`,
+  `npm run db:grid-guesses-migration`; also in `grid-game.sql`), `recordGuess` in
+  `server/db/queries/grid-guesses.js`.
+- `POST /grid` accepts `scored` and records correct guesses only when `scored === true`;
+  a failed insert is logged and the player still gets `{ correct }`. Category ids are
+  taken from the grid's snapshots. Client sends `scored: gameState === "PLAY"`.
+- Verified on the local DB: migration runs twice cleanly; a correct `scored: true` guess adds one
+  row; no row for wrong, unknown battler, or `scored` false/missing/`"yes"`/`"true"`;
+  renamed table → `{ correct: true }` plus a logged error; deleting the grid
+  cascades (in a rolled-back transaction); `grid` lint + build. Browser-verified: correct guesses
+  during play recorded; practice guesses after END not recorded. Test rows removed.
+
 Add dated entries for meaningful changes and checks. Note the files or
 components affected, what was verified, and any remaining caveats.
 
