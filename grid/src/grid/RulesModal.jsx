@@ -56,8 +56,8 @@ export default function RulesModal({ open, onClose, returnFocusRef }) {
           </li>
           <li>
             The game ends when you run out of guesses or press <strong className="text-white">Give up?</strong>.
-            Your board is scored as it stands then; open <strong className="text-white">Score Summary</strong> to
-            see your results.
+            Your board is scored as it stands then and your results open. Use{' '}
+            <strong className="text-white">Score Summary</strong> to see them again.
           </li>
           <li>
             After that you can keep guessing for practice. Practice guesses don't change your score.

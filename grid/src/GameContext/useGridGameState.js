@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { previousDay } from '../dates';
 
 // Everything the game keeps in the browser lives under this one key.
 // Shape and rules: specs/local-game-state.md
@@ -45,12 +46,6 @@ function writeStored(value) {
   } catch {
     // ignore
   }
-}
-
-// "YYYY-MM-DD" of the day before `date`, computed in UTC so the device time zone can't shift it.
-function previousDay(date) {
-  const [y, m, d] = date.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
 }
 
 export function useGridGameState() {

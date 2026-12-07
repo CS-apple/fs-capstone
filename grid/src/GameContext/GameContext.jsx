@@ -74,13 +74,15 @@ export function GameProvider({ children }) {
     guesses: log,
   });
 
-  // Ends the game (out of guesses or Give up?): captures the board for scoring and records
-  // stats. completeGame itself only counts a grid once.
+  // Ends the game (out of guesses or Give up?): captures the board for scoring, records
+  // stats and opens the summary. A restored finished game doesn't come through here, so
+  // reloading doesn't reopen it. completeGame itself only counts a grid once.
   const endGame = () => {
     if (gameState === "END") return;
     setGameState("END");
     setScoredCells(cellState);
     if (grid) completeGame(buildGame(cellState, guessLog, cellState));
+    setSummaryActive(true);
   };
 
   const openSearchModal = (rowId, colId) => {
@@ -166,6 +168,7 @@ export function GameProvider({ children }) {
         gameOver,
         gameState,
         score,
+        stats: stored.stats,
         searchActive,
         summaryActive,
         setSummaryActive,

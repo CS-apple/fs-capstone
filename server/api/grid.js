@@ -1,13 +1,14 @@
 import { Router } from "express";
-import { getCategories, isGridSolvable, checkGuess, snapshotCategory } from "#db/queries/grid-categories";
+import { getCategories, isGridSolvable, checkGuess, snapshotCategory, answersForCell } from "#db/queries/grid-categories";
 import { getGridByDate, getGridById, insertGrid } from "#db/queries/daily-grids";
-import { recordGuess } from "#db/queries/grid-guesses";
+import { recordGuess, mostPopularByCell } from "#db/queries/grid-guesses";
 import requireBody from "#middleware/requireBody";
 
 const router = Router();
 
 const GRID_SIZE = 3;
 const MAX_ATTEMPTS = 50;
+const MAX_GRID_ID = 2147483647; // largest value daily_grids.id (int4) can hold
 
 // Today's grid, shared by every player. Generated and saved on the first request of
 // the UTC day (specs/daily-grid.md §4.1).
@@ -46,6 +47,29 @@ router.post("/", requireBody(["gridId", "battlerId", "rowCategoryId", "colCatego
   }
 
   return res.status(200).json({ correct: isValid });
+});
+
+// Possible and most popular answers per cell (specs/score-summary.md §6.3). It reveals
+// answers: the client only asks after the game ends, which the server can't enforce (§6.4).
+router.get("/:id/stats", async (req, res) => {
+  const { id } = req.params;
+  if (!/^\d+$/.test(id) || Number(id) > MAX_GRID_ID) return res.status(404).send("grid not found");
+
+  const grid = await getGridById(Number(id));
+  // A grid prepared ahead of time can't be read early.
+  if (!grid || grid.date > utcToday()) return res.status(404).send("grid not found");
+
+  const popular = await mostPopularByCell(grid.id);
+  const cells = {};
+  // One query at a time: the app shares a single database connection.
+  for (const rowCat of grid.rowCategories) {
+    for (const colCat of grid.colCategories) {
+      const key = `${rowCat.id},${colCat.id}`;
+      const battlers = await answersForCell(rowCat, colCat);
+      cells[key] = { count: battlers.length, battlers, popular: popular[key] ?? null };
+    }
+  }
+  return res.status(200).json({ cells });
 });
 
 export default router;

@@ -1,6 +1,6 @@
 # Spec: Score Summary, Share and Today's Stats (Phase 4b)
 
-**Status:** Draft · **Date:** 2026-12-05 (revised 2026-12-06) · **Area:** frontend (`grid/`) + one read-only endpoint (`server/`)
+**Status:** Implemented (browser check outstanding) · **Date:** 2026-12-05 (revised 2026-12-07) · **Area:** frontend (`grid/`) + one read-only endpoint (`server/`)
 **Depends on:** [`guess-recording.md`](guess-recording.md) (Phase 4a), for **Most popular**.
 
 ## 1. Summary
@@ -89,7 +89,9 @@ Play at: <game link>
 - The score line is the **correct count**, not the placeholder points. Phase 5
   replaces it with the rarity score in the same `Score:` line.
 - No battler names (spoiler-free).
-- Game link: `window.location.origin` until the deployed URL is decided.
+- Game link: a **placeholder** until the deployed URL is known. Keep it in one
+  `GAME_URL` constant (value `window.location.origin`) in `CopyResults.jsx`, marked
+  `// HANDOVER:`, and pass it to `buildShareText`.
 
 ### 5.2 Copy results
 - `navigator.clipboard.writeText(text)`. On success, the button reads "Copied!" for
@@ -135,13 +137,24 @@ Two sections, each a 3×3 grid with the row and column category names as headers
 - `popular`: `mostPopularByCell(gridId)` in `server/db/queries/grid-guesses.js`.
   One query for the whole grid (every row in `grid_guesses` is correct and scored). `null` when a cell has
   none.
-- It reveals answers, so the client only calls it after the game ends. The server
-  doesn't enforce this; the answers aren't secret, and there's no account to check.
-- Errors: 404 if the grid doesn't exist or the id isn't an integer. Plain text, as
-  elsewhere.
+- It reveals answers, so the client only calls it after the game ends.
+- Errors: 404 if the grid doesn't exist, the id isn't an integer or is out of the
+  column's range (not a 500), or the grid is dated after today (UTC), so a grid
+  prepared ahead of time can't be read early. Plain text, as elsewhere.
 - The client fetches it when the view opens. While loading, show "Loading…". On
   error, show "Couldn't load today's stats." and the **Back** button still works.
   Re-opening the view fetches again, so Most popular stays current.
+
+### 6.4 Early access to answers (accepted limitation)
+Results and stats can't be opened from the UI before the game ends. That is a UI
+gate, not security:
+- `GET /grid/:id/stats` can be called directly (the id is in the `GET /grid` response).
+- Saved state in `localStorage` can be edited to look finished.
+- A private window plus **Give up?** shows the answers with no tools at all.
+- `POST /grid` with `scored: false` checks any battler, without limit.
+
+The server doesn't enforce it: without player identity it can't know who has
+finished. It matters more in Phase 5, when informed guesses could skew rarity.
 
 ## 7. Implementation shape
 - **Edit:** `GameContext.jsx`: open the summary (`setSummaryActive(true)`) inside
@@ -162,24 +175,30 @@ Two sections, each a 3×3 grid with the row and column category names as headers
   stats endpoint.
 
 ## 8. Acceptance criteria
-- [ ] Running out of guesses opens the summary on the result view. So does **Give up?**.
-- [ ] Reloading a finished game doesn't open it by itself, and **Score Summary** does.
-- [ ] The summary board matches the board at END. It doesn't change after practice
+- [x] Running out of guesses opens the summary on the result view. So does **Give up?**.
+- [x] Reloading a finished game doesn't open it by itself, and **Score Summary** does.
+- [x] The summary board matches the board at END. It doesn't change after practice
       guesses, including after a refresh.
-- [ ] Copied text matches section 5.1 exactly, in row and column order, with no names.
-- [ ] **Copy results** works, and the fallback textarea appears when the clipboard
+- [x] Copied text matches section 5.1 exactly, in row and column order, with no names.
+- [x] **Copy results** works, and the fallback textarea appears when the clipboard
       is blocked.
-- [ ] **Keep guessing** closes the modal and the board accepts practice guesses. It's
+- [x] **Keep guessing** closes the modal and the board accepts practice guesses. It's
       hidden on a 9/9 board.
-- [ ] **See today's stats** swaps the view in place. Counts match the endpoint,
+- [x] **See today's stats** swaps the view in place. Counts match the endpoint,
       **Show** expands one cell, and **Back** returns.
-- [ ] Most popular shows the top correct scored answer and percent per cell. Practice
+- [x] Most popular shows the top correct scored answer and percent per cell. Practice
       guesses don't change it. Empty cells show "No correct answers yet".
-- [ ] A streak with a missed day shows 0. One finished yesterday shows its value.
-- [ ] `curl /grid/<id>/stats` returns 9 cells. A bad id returns 404.
-- [ ] `npm run lint` and `npm run build` pass in `grid/`.
+- [x] A streak with a missed day shows 0. One finished yesterday shows its value.
+- [x] `curl /grid/<id>/stats` returns 9 cells. A bad id returns 404.
+- [x] During play, the UI offers no way to open the results or today's stats.
+- [x] Stats for a future-dated grid return 404.
+- [x] `npm run lint` and `npm run build` pass in `grid/`.
 
-## 9. Open questions
-- The deployed game URL for the share text.
-- Should the today's stats view also be reachable before finishing? Not in this spec,
-  because it reveals answers.
+Verified 2026-12-07 with lint, build, API checks and the built app in jsdom. Still to
+check in a real browser: the real clipboard (jsdom stubbed it) and layout on desktop and mobile.
+
+checked in browser, copy to cliboard works as intended, layout on mobile is ok for now. Will defer design edits. 
+
+## 9. Decisions (2026-12-07)
+- The share link is a placeholder, replaced at handover (section 5.1).
+- Results and today's stats aren't viewable before finishing (section 6.4).

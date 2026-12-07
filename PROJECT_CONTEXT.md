@@ -54,6 +54,14 @@ application-specific tables can be added for game features. The local
 PostgreSQL database is available for schema and data inspection; connection
 credentials should not be recorded in this document.
 
+### Handover checklist
+
+- [ ] Replace the placeholder `GAME_URL` in the share text (marked `// HANDOVER:`
+  in `grid/src/scoreSummary/CopyResults.jsx`) with the deployed game URL.
+- [ ] Tell RBL that answers can be reached before finishing (stats endpoint,
+  unlimited practice checks). Enforcing it needs RBL accounts
+  (`specs/score-summary.md` §6.4).
+
 ## Product direction
 
 ### Intended direction
@@ -122,6 +130,8 @@ credentials should not be recorded in this document.
 | 2026-12-05 | At END the board is captured (`scoredCells`) and scored; the player can then keep guessing for practice without limit. | Adopted | Practice guesses are logged `scored: false`, never change score, stats, the share or rarity. Correct practice cells show grey with a white outline and glow. |
 | 2026-12-05 | The score summary opens at END, shows the captured board (correct/wrong/blank), offers share, Keep guessing and a today's stats view. | Adopted | Spec: `specs/score-summary.md`. Answers are shown openly after END. Server-recorded daily stats wait for Phase 5. |
 | 2026-12-05 | Phase 3 records stats only; Phase 4's score summary shows them. Rules modal auto-opens on first visit only. | Adopted | Keeps Phase 3 to persistence. |
+| 2026-12-07 | The share link is a placeholder until the deployed URL is known. | Adopted | On the handover checklist. |
+| 2026-12-07 | Results and today's stats aren't viewable before finishing; this is gated in the UI only. | Adopted | Server enforcement needs player identity. Spec: `specs/score-summary.md` §6.4. |
 
 Add decisions here when they are made. Record the reasoning and any
 consequences that affect implementation.
@@ -251,6 +261,22 @@ consequences that affect implementation.
   renamed table → `{ correct: true }` plus a logged error; deleting the grid
   cascades (in a rolled-back transaction); `grid` lint + build. Browser-verified: correct guesses
   during play recorded; practice guesses after END not recorded. Test rows removed.
+
+### 2026-12-07 — Score summary spec (phase 4b) finalized
+
+- `specs/score-summary.md` marked Ready: placeholder share link, early-access
+  limitation recorded, stats endpoint to refuse future-dated grids. No code changes.
+
+### 2026-12-07 — Score summary and share (phase 4b) implemented
+
+- Summary opens at END with the captured board, correct count, score, personal stats,
+  **Copy results**, **Keep guessing** and a today's stats view (`grid/src/scoreSummary/`,
+  `grid/src/dates.js`). Rules text updated to match.
+- New `GET /grid/:id/stats` (possible and most popular answers per cell).
+- Verified: `grid` lint + build; endpoint returns 9 cells, 404 for bad and future-dated
+  ids; answers agree with `checkGuess`; most popular percent and name tie-break
+  (rolled-back transaction); UI behavior in jsdom against the local API.
+- Not yet verified: real clipboard, and layout on desktop and mobile.
 
 Add dated entries for meaningful changes and checks. Note the files or
 components affected, what was verified, and any remaining caveats.

@@ -17,7 +17,7 @@ live in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md); design docs in `grid/guides/` 
 - Frontend: `cd grid && npm run dev` (needs `VITE_API` in `grid/.env`, e.g. `http://localhost:3000`). Also `npm run lint`, `npm run build`.
 - Server: `cd server && npm run dev` (needs `DATABASE_URL`, `JWT_SECRET` in `server/.env`). On Render, env comes from `/etc/secrets/.env`.
 - DB scripts: `npm run db:grid-schema | db:user-schema | db:daily-grids-migration | db:grid-guesses-migration` (psql) and `db:grid-categories-seed | db:user-seed`.
-- No test suite yet. Verify with lint + build, and curl the API (`GET /grid`, `GET /battlers`, `POST /grid`).
+- No test suite yet. Verify with lint + build, and curl the API (`GET /grid`, `GET /grid/:id/stats`, `GET /battlers`, `POST /grid`).
 
 ## Server conventions
 - Imports use the `#` alias from `server/package.json` (`#db/client`, `#api/grid`, `#middleware/...`); `.js` is implied.
@@ -36,5 +36,5 @@ live in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md); design docs in `grid/guides/` 
 - Grid is 3x3 with 9 guesses (`GRID_SIZE` in `server/api/grid.js`, `STARTING_GUESSES` in `GameContext.jsx`), one daily grid shared by all players.
 - Game progress and stats live in `localStorage` (`rbl_immaculate_grid_v1`, via `src/GameContext/useGridGameState.js`); nothing is synced to the server or an account. Wrong cells can be retried. At END the board is snapshotted (`scoredCells`) and scored at +25 per correct cell (no wrong-guess penalty); later guesses are unscored practice.
 - `users.username` has no UNIQUE constraint.
-- Score summary's "Your guesses"/"Solutions" sections are empty.
+- The score summary (`src/scoreSummary/`) opens at END. `GET /grid/:id/stats` reveals answers and is gated in the UI only (`specs/score-summary.md` §6.4).
 - Planned: play history per user, persisting finished games.

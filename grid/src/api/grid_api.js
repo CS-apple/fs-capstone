@@ -59,3 +59,16 @@ export async function submitGuess({ gridId, battlerId, rowCategoryId, colCategor
     return { error: err.message };
   }
 }
+
+// Possible and most popular answers per cell. Only call after the game ends: it reveals
+// answers. Returns null if it couldn't be loaded.
+export async function getGridStats(gridId) {
+  try {
+    const response = await fetch(`${API}/grid/${gridId}/stats`, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Server returned status ${response.status}`);
+    return await response.json();
+  } catch (err) {
+    console.error(err);
+    return null;
+  }
+}

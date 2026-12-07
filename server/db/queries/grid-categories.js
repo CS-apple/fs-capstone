@@ -123,6 +123,20 @@ async function hasMatch(rowCat, colCat, battlerId = null) {
   return result?.has_match ?? false;
 }
 
+// Every battler who satisfies both snapshots, for today's stats (specs/score-summary.md §6.3)
+export async function answersForCell(rowCat, colCat) {
+  const params = [];
+  const rowSql = categoryCondition(rowCat, params);
+  const colSql = categoryCondition(colCat, params);
+  const { rows } = await db.query(
+    `SELECT b.id, b.name, b.image_url FROM battlers b
+     WHERE (${rowSql}) AND (${colSql})
+     ORDER BY b.name, b.id`,
+    params
+  );
+  return rows;
+}
+
 // How many battlers satisfy a single category snapshot (used by the threshold report)
 export async function countMatches(snapshot) {
   const params = [];

@@ -1,15 +1,16 @@
 import { useGame } from '../GameContext/GameContext'
 
-export default function Score() {
+// Correct count and points. `score` is the placeholder until rarity scoring (Phase 5).
+export default function Score({ correct, total }) {
   const { score } = useGame()
 
   return (
-    <div className="flex flex-col items-center justify-center gap-1 py-1">
-      <span className="font-accent text-xs uppercase tracking-widest text-gray-400">
-        Game Completed
-      </span>
-      <h3 className="font-display text-4xl sm:text-5xl uppercase tracking-wide text-white flex items-center gap-2">
-        You Scored <span className="text-brand-red">{score}</span>
+    <div className="flex flex-col items-center gap-1">
+      <p className="font-display text-4xl sm:text-5xl tracking-wide text-white tabular-nums">
+        {correct}/{total}
+      </p>
+      <h3 className="font-display text-xl uppercase tracking-wide text-white">
+        You scored <span className="text-brand-red">{score}</span>
       </h3>
     </div>
   )

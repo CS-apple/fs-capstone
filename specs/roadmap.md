@@ -28,7 +28,7 @@
 | 2. Daily puzzle | [`specs/daily-grid.md`](daily-grid.md) | Done 2026-12-05; API- and browser-verified |
 | 3. Local storage + stats | [`specs/local-game-state.md`](local-game-state.md) | Done 2026-12-06 |
 | 4a. Guess recording | [`specs/guess-recording.md`](guess-recording.md) | Done 2026-12-07; API- and browser-verified |
-| 4b. Score summary + share card | [`specs/score-summary.md`](score-summary.md) | Spec revised 2026-12-06; after 4a |
+| 4b. Score summary + share card | [`specs/score-summary.md`](score-summary.md) | Implemented 2026-12-07; API-verified, browser check outstanding |
 | 5. Rarity scoring | `specs/rarity-scoring.md` (to write) | Needs formula discussion |
 
 ## Gap analysis
