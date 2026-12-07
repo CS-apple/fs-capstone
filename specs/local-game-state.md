@@ -227,10 +227,10 @@ Updated in the hook, once per grid, using `grid.date`.
 - [x] Reloading a finished game doesn't change `gamesCompleted` or the streak.
 - [x] A new grid id (another day, or `DELETE FROM daily_grids …` then reload) starts
       a fresh board and keeps the stats.
-- [ ] Streaks: setting `lastCompletedDate` to yesterday in devtools and finishing
+- [x] Streaks: setting `lastCompletedDate` to yesterday in devtools and finishing
       gives `currentStreak + 1`. An older date resets it to 1. `maxStreak` follows.
 - [x] **Give up?** with no guesses counts as played and completed.
-- [ ] A corrupt value (for example `"{"`) or `version: 2` doesn't crash and is
+- [x] A corrupt value (for example `"{"`) or `version: 2` doesn't crash and is
       replaced on the next write.
 - [x] With storage blocked (Safari private mode, or `localStorage.setItem` stubbed
       to throw), the game plays normally.
@@ -258,14 +258,17 @@ when the page loads, so **always reload after editing the value**.
 
 **Bad saved data**
 1. `localStorage.rbl_immaculate_grid_v1 = '{'` (not valid JSON), then reload.
-   Expect: no crash, a fresh board, and the rules modal opens (because `rulesSeen`
-   reads as false). The stored value is still `'{'`.
-2. Make one guess. The value is now valid JSON with `version: 1`, the guess in
-   `game.guesses`, and `stats.gamesPlayed: 1` (stats start over; that's intended).
-3. Repeat with a future version:
+   Expect: no crash, a fresh board, and  the rules modal opens (because `rulesSeen`
+   reads as false). While the modal is open, the stored value is still `'{'`.
+2. Close the rules modal. That is the first write (§6), so the value is now valid
+   JSON: `version: 1`, `rulesSeen: true`, `game: null`, zeroed stats.
+3. Make one guess. The guess is in `game.guesses` and `stats.gamesPlayed` is 1
+   (stats start over; that's intended).
+4. Repeat with a future version:
    `localStorage.rbl_immaculate_grid_v1 = JSON.stringify({ version: 2, rulesSeen: true })`,
-   then reload. Same result: fresh board, rules modal opens, and the next guess
-   rewrites the value as `version: 1`.
+   then reload. Same result: fresh board, and the rules modal opens even though the
+   value says `rulesSeen: true`, because it is ignored. Closing the modal rewrites the
+   value as `version: 1`.
 
 ## 10. Open questions / notes for later phases
 - Phase 4: show stats in the score summary, displaying the streak as 0 after missed

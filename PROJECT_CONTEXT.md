@@ -232,7 +232,10 @@ consequences that affect implementation.
   end, and post-game practice guesses with a captured scored board.
 - Added `specs/score-summary.md`. No phase 4 code yet.
 - Verified: `grid` lint + build. Browser-tested 10 of 12 §9 checks (all passed);
-  streaks and bad saved data remain (steps in `local-game-state.md` §9.1). Nothing
+  streaks and bad saved data remain (steps in `local-game-state.md` §9.1).
+  Streaks tested and passed, 
+  bad saved data tested and passed
+   Nothing
   committed yet.
 
 Add dated entries for meaningful changes and checks. Note the files or
