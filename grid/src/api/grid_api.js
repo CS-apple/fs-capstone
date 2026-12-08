@@ -72,3 +72,16 @@ export async function getGridStats(gridId) {
     return null;
   }
 }
+
+// How often each battler was answered in each cell, for the rarity score. The counts
+// reveal answers, so only call after the game ends. Returns null if it couldn't be loaded.
+export async function getGridRarity(gridId) {
+  try {
+    const response = await fetch(`${API}/grid/${gridId}/rarity`, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Server returned status ${response.status}`);
+    return await response.json();
+  } catch (err) {
+    console.error(err);
+    return null;
+  }
+}

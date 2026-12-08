@@ -32,3 +32,23 @@ export async function mostPopularByCell(gridId) {
     rows.map(({ row_category_id, col_category_id, ...battler }) => [`${row_category_id},${col_category_id}`, battler])
   );
 }
+
+// How many recorded guesses each battler has in each cell of a grid, keyed
+// `${rowId},${colId}` -> { total, counts: { battlerId: n } } (specs/rarity-scoring.md §4).
+// Cells with no guesses are absent.
+export async function answerCountsByCell(gridId) {
+  const { rows } = await db.query(
+    `SELECT row_category_id, col_category_id, battler_id, COUNT(*)::int AS n
+     FROM grid_guesses
+     WHERE grid_id = $1
+     GROUP BY row_category_id, col_category_id, battler_id`,
+    [gridId]
+  );
+  const cells = {};
+  for (const { row_category_id, col_category_id, battler_id, n } of rows) {
+    const cell = (cells[`${row_category_id},${col_category_id}`] ??= { total: 0, counts: {} });
+    cell.total += n;
+    cell.counts[battler_id] = n;
+  }
+  return cells;
+}

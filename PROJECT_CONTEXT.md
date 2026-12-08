@@ -27,7 +27,7 @@ and server have their own package manifests and scripts.
 ## Current implementation snapshot
 
 The frontend has routes for the home page, grid, account, registration, and
-login. Its game context loads a grid and battler list, manages cell selections and guesses, and calculates a score. The search modal filters battlers by name.
+login. Its game context loads a grid and battler list, manages cell selections and guesses; the score summary works out a rarity score. The search modal filters battlers by name.
 The API has endpoints for grids, battlers, and users; the user endpoints
 include registration, login, and a current-user route.
 
@@ -77,8 +77,8 @@ credentials should not be recorded in this document.
 - Save board state and guesses in local storage.
 - Score guesses by comparing correct answers against the distribution of
   correct guesses. Incorrect guesses do not contribute to that distribution.
-- Finalize and lock scores when the next daily grid is generated. The exact
-  distribution curve and point formula are still to be specified.
+- Finalize and lock scores when the next daily grid is generated. Formula
+  (percentage share, lower is better): `specs/rarity-scoring.md`.
 - Provide a rules modal that players can open at the beginning of the game.
 - At game completion, show a score summary modal with the user's guesses,
   score, and potential solutions.
@@ -95,7 +95,8 @@ credentials should not be recorded in this document.
 
 ### Details to clarify in the forthcoming spec
 
-- The exact scoring curve/formula and guess limit/game-over behavior.
+- ~~The exact scoring curve/formula and guess limit/game-over behavior.~~ Resolved:
+  `specs/rarity-scoring.md` and `specs/local-game-state.md`.
 - ~~How daily generation at UTC midnight is scheduled, made idempotent, and
   recovered if generation fails.~~ Resolved 2026-12-05: generated on the first
   request of each UTC day (no cron), protected by a unique date; a failed attempt
@@ -132,6 +133,7 @@ credentials should not be recorded in this document.
 | 2026-12-05 | Phase 3 records stats only; Phase 4's score summary shows them. Rules modal auto-opens on first visit only. | Adopted | Keeps Phase 3 to persistence. |
 | 2026-12-07 | The share link is a placeholder until the deployed URL is known. | Adopted | On the handover checklist. |
 | 2026-12-07 | Results and today's stats aren't viewable before finishing; this is gated in the UI only. | Adopted | Server enforcement needs player identity. Spec: `specs/score-summary.md` §6.4. |
+| 2026-12-07 | The score is a rarity score: percent of a cell's recorded answers naming the same battler, 100 for wrong or blank, lower is better. | Adopted | Replaces the +25 placeholder. Spec: `specs/rarity-scoring.md`. |
 
 Add decisions here when they are made. Record the reasoning and any
 consequences that affect implementation.
@@ -277,6 +279,17 @@ consequences that affect implementation.
   ids; answers agree with `checkGuess`; most popular percent and name tie-break
   (rolled-back transaction); UI behavior in jsdom against the local API.
 - Not yet verified: real clipboard, and layout on desktop and mobile.
+
+### 2026-12-07 — Rarity scoring (phase 5) implemented
+
+- New `GET /grid/:id/rarity` (answer counts per cell, `final` for past grids);
+  `POST /grid` records only on today's grid.
+- Summary and share text show the rarity score (`grid/src/scoreSummary/rarity.js`);
+  the +25 placeholder is gone and the rules and game-over text match.
+- Verified: `grid` lint + build; endpoint and recording rules (rolled-back
+  transaction); formula and share text against hand-worked values; summary states
+  in jsdom against the local API.
+- Not yet verified: real browser layout and clipboard.
 
 Add dated entries for meaningful changes and checks. Note the files or
 components affected, what was verified, and any remaining caveats.

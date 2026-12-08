@@ -59,7 +59,11 @@ CREATE INDEX grid_guesses_cell_idx
   The game client always sends it.
 
 **Flow:** validate grid and categories (unchanged), then `checkGuess`, then insert a
-row if the guess is correct and `scored === true`, then respond.
+row if the guess is correct, `scored === true` and the grid is today's (UTC), then respond.
+
+- Guesses on a past grid (for example a tab left open past midnight UTC) are checked
+  but not recorded, so a grid's distribution is final after rollover. Added in
+  Phase 5 ([`rarity-scoring.md`](rarity-scoring.md) §3.3).
 
 **Response:** `{ correct }` (unchanged).
 
@@ -75,8 +79,8 @@ row if the guess is correct and `scored === true`, then respond.
 - In `grid_api.js`, `submitGuess` sends `scored`.
 - In `GameContext.jsx`, `selectBattler` passes `scored: gameState === "PLAY"` (the
   value already written to the log entry).
-- No local storage change. Phase 5 can look up a rarity score from the grid, cell and
-  battler, which the client already stores.
+- No local storage change. Phase 5 works out the rarity score from the grid, cell and
+  battler, which the client already stores (`scoredCells`).
 
 ## 6. Files
 - **New:** `server/db/grid-guesses-migration.sql`, `server/db/queries/grid-guesses.js`.

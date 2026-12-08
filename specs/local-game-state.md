@@ -28,7 +28,8 @@ Everything is stored in one `localStorage` key. There are no server changes.
 
 **Out of scope**
 - Showing stats anywhere. Phase 4's score summary displays them.
-- Sending guesses to the server, guess ids, and rarity points (Phase 5).
+- Sending guesses to the server (Phase 4a) and rarity points (Phase 5,
+  [`rarity-scoring.md`](rarity-scoring.md)).
 - Syncing across devices or to a user account (RBL handoff).
 - Replaying past grids.
 
@@ -78,7 +79,7 @@ Key: `rbl_immaculate_grid_v1`. Value: JSON.
   and stats use it, so practice guesses after END don't change them.
 - `guesses` is every submitted guess in order, including wrong guesses later
   replaced by a retry. `scored` is `false` for practice guesses made after END.
-  Phase 5 sends the scored ones to the server and can add a guess id to each one.
+  Scored guesses are already sent with `POST /grid` (Phase 4a). No guess ids are stored.
 - `guessesRemaining` is stored for simplicity. It must equal
   `9 -` the number of scored guesses. On restore, if they disagree, trust `guesses`.
 - **Score is not stored.** It is derived (section 4.4).
@@ -147,7 +148,8 @@ a button while the cell is empty. Change this:
 Score stays derived, never stored: +25 per correct cell, counted from `cellState`
 during play and from `scoredCells` after END. Wrong guesses cost nothing, as in a
 standard immaculate grid (the earlier −10 penalty is dropped). Phase 5 replaces
-this formula with rarity.
+this formula with a rarity score worked out from `scoredCells` and server counts
+([`rarity-scoring.md`](rarity-scoring.md)).
 
 ### 4.5 Bad or missing storage
 - No key → empty state (`rulesSeen: false`, `game: null`, zeroed stats).
@@ -273,6 +275,5 @@ when the page loads, so **always reload after editing the value**.
 ## 10. Open questions / notes for later phases
 - Phase 4: show stats in the score summary, displaying the streak as 0 after missed
   days (section 5). "Your guesses" can list the full guess list.
-- Phase 5: send each guess to the server and store the returned guess id on its
-  entry in `guesses`. It will also need an anonymous player id, and storing that id under the
-  same key is the natural place.
+- Phase 5: rarity needs no local storage change (`rarity-scoring.md`). An anonymous
+  player id, when added later, would naturally live under the same key.

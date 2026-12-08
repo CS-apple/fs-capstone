@@ -30,7 +30,7 @@ next server restart.
 - Practice/random boards (decided against; see section 9).
 - Replaying past grids. Past rows are kept, but no route serves them yet (section 10).
 - Local storage, stats and the grid number on the share card (Phases 3 and 4).
-- Rarity scoring and recording guesses (Phase 5).
+- Recording guesses (Phase 4a) and rarity scoring (Phase 5).
 
 ## 3. Data model
 New table, replacing `grids` (which is empty and never written to):

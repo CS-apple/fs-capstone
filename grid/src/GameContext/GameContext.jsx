@@ -1,11 +1,10 @@
-import { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
+import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { getTodaysGrid, submitGuess, getBattlers } from '../api/grid_api';
 import { useGridGameState } from './useGridGameState';
 
 const GameContext = createContext(null);
 
 export const STARTING_GUESSES = 9;
-export const POINTS_CORRECT = 25;
 
 // A stored game is only restored if it looks like the shape we write.
 function isRestorable(game, grid) {
@@ -16,8 +15,6 @@ function isRestorable(game, grid) {
     Array.isArray(game.guesses)
   );
 }
-
-const countCorrect = (cells) => Object.values(cells).filter((cell) => cell.correct).length;
 
 // cellState is keyed by `${rowId},${colId}` -> { correct: boolean, battler }: the latest guess per cell.
 // guessLog is every recorded guess in order, including wrong ones later replaced by a retry.
@@ -60,9 +57,6 @@ export function GameProvider({ children }) {
   // Guesses left are derived from the scored guesses in the log, so they can't drift from it.
   const remainingAfter = (log) => Math.max(STARTING_GUESSES - log.filter((g) => g.scored !== false).length, 0);
   const guesses = remainingAfter(guessLog);
-
-  // Only correct cells score; wrong guesses cost nothing. After END, practice guesses don't count.
-  const score = useMemo(() => countCorrect(scoredCells ?? cellState) * POINTS_CORRECT, [scoredCells, cellState]);
 
   const buildGame = (cells, log, snapshot) => ({
     gridId: grid.id,
@@ -167,7 +161,6 @@ export function GameProvider({ children }) {
         guesses,
         gameOver,
         gameState,
-        score,
         stats: stored.stats,
         searchActive,
         summaryActive,

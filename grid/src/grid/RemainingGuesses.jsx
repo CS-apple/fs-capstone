@@ -43,7 +43,7 @@ useEffect(()=>{
     </div>
     {gameState === "END" && (
       <p className="font-sans text-xs text-gray-400">
-        Game over. Your score is locked in. Keep guessing for practice; it won't count.
+        Game over. Your board is locked in. Keep guessing for practice; it won't count.
       </p>
     )}
     </div>

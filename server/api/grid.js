@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { getCategories, isGridSolvable, checkGuess, snapshotCategory, answersForCell } from "#db/queries/grid-categories";
 import { getGridByDate, getGridById, insertGrid } from "#db/queries/daily-grids";
-import { recordGuess, mostPopularByCell } from "#db/queries/grid-guesses";
+import { recordGuess, mostPopularByCell, answerCountsByCell } from "#db/queries/grid-guesses";
 import requireBody from "#middleware/requireBody";
 
 const router = Router();
@@ -37,8 +37,9 @@ router.post("/", requireBody(["gridId", "battlerId", "rowCategoryId", "colCatego
 
   // Only correct guesses made during play count toward stats (specs/guess-recording.md §4).
   // Anything but a literal true is treated as practice. A failed insert must not cost
-  // the player their answer, so it's logged, not thrown.
-  if (isValid && scored === true) {
+  // the player their answer, so it's logged, not thrown. Only today's grid records, so a
+  // grid's distribution is final once the UTC day rolls over (specs/rarity-scoring.md §3.3).
+  if (isValid && scored === true && grid.date === utcToday()) {
     try {
       await recordGuess({ gridId: grid.id, rowCategoryId: rowCat.id, colCategoryId: colCat.id, battlerId });
     } catch (err) {
@@ -52,12 +53,8 @@ router.post("/", requireBody(["gridId", "battlerId", "rowCategoryId", "colCatego
 // Possible and most popular answers per cell (specs/score-summary.md §6.3). It reveals
 // answers: the client only asks after the game ends, which the server can't enforce (§6.4).
 router.get("/:id/stats", async (req, res) => {
-  const { id } = req.params;
-  if (!/^\d+$/.test(id) || Number(id) > MAX_GRID_ID) return res.status(404).send("grid not found");
-
-  const grid = await getGridById(Number(id));
-  // A grid prepared ahead of time can't be read early.
-  if (!grid || grid.date > utcToday()) return res.status(404).send("grid not found");
+  const grid = await findPublishedGrid(req.params.id);
+  if (!grid) return res.status(404).send("grid not found");
 
   const popular = await mostPopularByCell(grid.id);
   const cells = {};
@@ -72,7 +69,34 @@ router.get("/:id/stats", async (req, res) => {
   return res.status(200).json({ cells });
 });
 
+// Answer counts per cell, for the client to work out its rarity score
+// (specs/rarity-scoring.md §4). Counts stop changing once the grid's UTC day is over.
+router.get("/:id/rarity", async (req, res) => {
+  const grid = await findPublishedGrid(req.params.id);
+  if (!grid) return res.status(404).send("grid not found");
+
+  // Read before the counts, so a request spanning midnight can't call open counts final.
+  const final = grid.date < utcToday();
+  const counted = await answerCountsByCell(grid.id);
+  const cells = {};
+  for (const rowCat of grid.rowCategories) {
+    for (const colCat of grid.colCategories) {
+      const key = `${rowCat.id},${colCat.id}`;
+      cells[key] = counted[key] ?? { total: 0, counts: {} };
+    }
+  }
+  return res.status(200).json({ final, cells });
+});
+
 export default router;
+
+// The grid with this id, or null if the id is bad, there's no such grid, or it's dated
+// after today: a grid prepared ahead of time can't be read early.
+async function findPublishedGrid(id) {
+  if (!/^\d+$/.test(id) || Number(id) > MAX_GRID_ID) return null;
+  const grid = await getGridById(Number(id));
+  return grid && grid.date <= utcToday() ? grid : null;
+}
 
 function shuffle(array) {
   const copy = [...array];

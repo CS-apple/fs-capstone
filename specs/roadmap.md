@@ -29,7 +29,7 @@
 | 3. Local storage + stats | [`specs/local-game-state.md`](local-game-state.md) | Done 2026-12-06 |
 | 4a. Guess recording | [`specs/guess-recording.md`](guess-recording.md) | Done 2026-12-07; API- and browser-verified |
 | 4b. Score summary + share card | [`specs/score-summary.md`](score-summary.md) | Done 2026-12-07; API- and browser-verified |
-| 5. Rarity scoring | `specs/rarity-scoring.md` (to write) | Needs formula discussion |
+| 5. Rarity scoring | [`specs/rarity-scoring.md`](rarity-scoring.md) | Done 2026-12-07; API-verified, browser check outstanding |
 
 ## Gap analysis
 
@@ -58,7 +58,7 @@
 | Score summary | Score + share | Score only; "Your guesses"/"Solutions" empty | Phase 4b |
 | Share | Emoji scorecard to clipboard | None | Phase 4b: Copy results only; Web Share/X/social/email deferred |
 | Guess recording | Not specified | Guesses checked, not stored | Phase 4a (feeds Most popular and Phase 5 rarity) |
-| Scoring | Correct count (`8/9`), rarity optional | +25 / −10 points | Phase 5 (rarity); share card shows correct count until then |
+| Scoring | Correct count (`8/9`), rarity optional | +25 per correct cell (placeholder) | Phase 5: rarity score beside the correct count (`rarity-scoring.md`) |
 | Search results | Headshot + W–L record, debounced | Name filter, 5 results | Separate polish item, not part of Phase 4 (decided 2026-12-06) |
 | Auth / profile save | Not required | Local auth for testing | Out of scope: RBL adapts it to their existing accounts at handoff |
 
@@ -123,22 +123,20 @@ Split to keep each build small: 4a only writes data, and 4b reads it.
   (🟩 correct, 🟥 wrong, ⬜ unused), "Play at: <link>". Clipboard fallback textarea.
   Web Share, X and other targets are deferred.
 
-## Phase 5: Rarity scoring (formula discussion first)
+## Phase 5: Rarity scoring (done, 2026-12-07)
 
-Agreed direction (2026-12-04):
-- Correct, scored guesses per grid cell are recorded server-side (Phase 4a,
-  `grid_guesses`) and make up the distribution.
-- A correct guess scores by how far it sits from the middle of that cell's
-  distribution (rarer answer → more points), e.g. using the standard deviation.
-- Scores are provisional during the day and **finalized when the grid rolls over**.
-- The client already keeps the grid, cell and battler in local storage; the point value
-  is calculated server-side from those and shown when available.
-- Practice guesses (`scored: false`) are never recorded.
-- Games played today and average score build on the same guess table once player
-  identity exists. Most popular ships in 4b. Accuracy and score distribution were
-  dropped (2026-12-06).
-- To define in the spec: exact formula, small-sample behavior early in the day,
-  anonymous user identity for counting guesses, what the client shows before finalization.
+Spec: [`rarity-scoring.md`](rarity-scoring.md). Decided 2026-12-07:
+- Immaculate Grid formula: each correct cell scores the percent of that cell's
+  recorded answers naming the same battler; wrong or blank cells score 100; lower is
+  better (0–900). Replaces the earlier standard-deviation idea.
+- The distribution is `grid_guesses` (Phase 4a): correct, scored guesses only.
+- Provisional during the day, final at rollover: `POST /grid` only records guesses on
+  today's grid (done).
+- The client works out the score from `GET /grid/:id/rarity` counts and its own
+  `scoredCells`; nothing new is stored.
+- The score shows from the first answer (no minimum). The share text gets its own
+  `Rarity:` line under `Score:`.
+- Player identity, games played today and average score stay deferred.
 
 ## Out of scope for this roadmap
 - RBL account integration and saving results to profiles (RBL handoff).

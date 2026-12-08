@@ -4,10 +4,10 @@ import { buildShareText } from './shareText'
 // HANDOVER: replace with the deployed game URL.
 const GAME_URL = window.location.origin
 
-export default function CopyResults({ grid, scoredCells }) {
+export default function CopyResults({ grid, scoredCells, rarity }) {
   const [status, setStatus] = useState('idle') // "idle" | "copied" | "manual"
   const textRef = useRef(null)
-  const text = buildShareText(grid, scoredCells, GAME_URL)
+  const text = buildShareText(grid, scoredCells, GAME_URL, rarity)
 
   useEffect(() => {
     if (status === 'manual') textRef.current?.select()

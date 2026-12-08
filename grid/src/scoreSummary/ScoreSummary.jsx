@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../GameContext/GameContext'
 import { formatShareDate, previousDay } from '../dates'
+import { getGridRarity } from '../api/grid_api'
 import { boardStatuses } from './shareText'
+import { rarityScore } from './rarity'
 import Score from './Score'
 import SummaryBoard from './SummaryBoard'
 import CopyResults from './CopyResults'
@@ -85,6 +87,18 @@ function SummaryModal() {
 }
 
 function Result({ grid, scoredCells, stats, onKeepGuessing, onShowToday }) {
+  // Mounted each time the result view opens, so the counts are fetched fresh.
+  const [counts, setCounts] = useState(undefined) // undefined: loading, null: failed
+
+  useEffect(() => {
+    let ignore = false
+    getGridRarity(grid.id).then((result) => {
+      if (!ignore) setCounts(result)
+    })
+    return () => { ignore = true }
+  }, [grid.id])
+
+  const rarity = counts && { score: rarityScore(grid, scoredCells, counts), final: counts.final }
   const board = boardStatuses(grid, scoredCells)
   const total = board.flat().length
   const correct = board.flat().filter((status) => status === 'correct').length
@@ -100,7 +114,7 @@ function Result({ grid, scoredCells, stats, onKeepGuessing, onShowToday }) {
   return (
     <div className="flex flex-col items-center gap-5">
       <SummaryBoard board={board} />
-      <Score correct={correct} total={total} />
+      <Score correct={correct} total={total} rarity={rarity} />
 
       <dl className="w-full grid grid-cols-4 gap-2 text-center">
         {statItems.map(([label, value]) => (
@@ -111,7 +125,7 @@ function Result({ grid, scoredCells, stats, onKeepGuessing, onShowToday }) {
         ))}
       </dl>
 
-      <CopyResults grid={grid} scoredCells={scoredCells} />
+      <CopyResults grid={grid} scoredCells={scoredCells} rarity={rarity?.score} />
 
       {correct < total && (
         <div className="w-full flex flex-col items-center gap-1">

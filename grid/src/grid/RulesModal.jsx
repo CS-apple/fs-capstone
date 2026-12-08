@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useGame, STARTING_GUESSES, POINTS_CORRECT } from '../GameContext/GameContext'
+import { useGame, STARTING_GUESSES } from '../GameContext/GameContext'
 
 export default function RulesModal({ open, onClose, returnFocusRef }) {
   const { grid } = useGame()
@@ -51,8 +51,9 @@ export default function RulesModal({ open, onClose, returnFocusRef }) {
           <li>Wrong squares can be guessed again, which uses another guess.</li>
           <li>A battler you've already placed correctly can't be used again.</li>
           <li>
-            <strong className="text-white">Scoring:</strong> +{POINTS_CORRECT} for each correct square.
-            Wrong guesses don't cost points.
+            <strong className="text-white">Rarity score:</strong> each correct square scores the percent
+            of players who gave the same answer, and each wrong or blank square scores 100. Lower is
+            better. Today's score can change until the next grid.
           </li>
           <li>
             The game ends when you run out of guesses or press <strong className="text-white">Give up?</strong>.

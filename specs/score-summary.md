@@ -57,9 +57,8 @@ Top to bottom, in one modal with no nested cards (see the flat UI preference):
    Squares show color only, no battler names or images, so the board on screen
    matches what is shared.
 3. **Correct count:** "7/9".
-4. **Score:** the current placeholder score (+25 per correct cell). Scoring is being
-   rewritten (Phase 5). Read it through `score` from `GameContext` so only that
-   one place changes.
+4. **Score:** the current placeholder score (+25 per correct cell). Phase 5
+   replaces it with the rarity score ([`rarity-scoring.md`](rarity-scoring.md) §5.1).
 5. **Your stats:** played, completed, current streak, max streak, from
    `useGridGameState`. Show the current streak as **0** when `lastCompletedDate` is
    earlier than the day before today's `grid.date` (`local-game-state.md` §5). Use
@@ -87,7 +86,7 @@ Play at: <game link>
 
 - 🟩 correct, 🟥 wrong, ⬜ blank.
 - The score line is the **correct count**, not the placeholder points. Phase 5
-  replaces it with the rarity score in the same `Score:` line.
+  keeps it and adds a `Rarity:` line below it ([`rarity-scoring.md`](rarity-scoring.md) §5.2).
 - No battler names (spoiler-free).
 - Game link: a **placeholder** until the deployed URL is known. Keep it in one
   `GAME_URL` constant (value `window.location.origin`) in `CopyResults.jsx`, marked
