@@ -280,7 +280,7 @@ consequences that affect implementation.
   (rolled-back transaction); UI behavior in jsdom against the local API.
 - Not yet verified: real clipboard, and layout on desktop and mobile.
 
-### 2026-12-07 — Rarity scoring (phase 5) implemented
+### 2026-12-07 — Rarity scoring (phase 5) implemented and verified
 
 - New `GET /grid/:id/rarity` (answer counts per cell, `final` for past grids);
   `POST /grid` records only on today's grid.
@@ -288,7 +288,8 @@ consequences that affect implementation.
   the +25 placeholder is gone and the rules and game-over text match.
 - Verified: `grid` lint + build; endpoint and recording rules (rolled-back
   transaction); formula and share text against hand-worked values; summary states
-  in jsdom against the local API.
+  in jsdom against the local API; real browser layout, clipboard, and multiple
+  guesses per cell with correct recording and scoring updates.
 - Not yet verified: real browser layout and clipboard.
 
 Add dated entries for meaningful changes and checks. Note the files or

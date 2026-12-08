@@ -178,8 +178,10 @@ grid.
       is unavailable.
 - [x] No `+25` scoring is left in the UI.
 - [x] `npm run lint` and `npm run build` pass in `grid/`.
+- [x] Browser verification: layout and clipboard on desktop; multiple guesses in one
+      cell recorded and scored correctly.
 
-Checked in a rolled-back transaction and in jsdom; not yet in a real browser.
+Checked in a rolled-back transaction, jsdom, and a real browser.
 
 ## 8. Open questions
 None.
